@@ -1,0 +1,58 @@
+/*
+ * What both nodes change in the nucleo_f401re board file to run on our PCB
+ * (lab4/Schematic). Included from each app.overlay.
+ *
+ * The PCB has a bare STM32F401RE, not a Nucleo: a 16 MHz HSE crystal (the
+ * Nucleo gets 8 MHz from its ST-Link), no LD2, and none of the Arduino or
+ * morpho headers, so overlays name MCU pins (PA6), not Arduino pins (D12).
+ * Console stays USART2 on PA2/PA3 (header J4 on Z3, J6 on Z2).
+ */
+
+/* 16 MHz crystal / 16 = 1 MHz into the PLL, same 84 MHz as before */
+&clk_hse {
+	/delete-property/ hse-bypass;
+	clock-frequency = <DT_FREQ_M(16)>;
+};
+
+&pll {
+	div-m = <16>;
+};
+
+/*
+ * Board peripherals whose pins the PCB uses for something else.
+ * The build does NOT flag two users of one pin: the last driver wins.
+ */
+&usart1 {	/* PB6, PB7: CAN CS/INT */
+	status = "disabled";
+};
+
+&i2c1 {		/* PB8, PB9: blinkers, CAN test points */
+	status = "disabled";
+};
+
+&i2c3 {		/* PA8, PC9: CAN INT, encoder, CAN test points */
+	status = "disabled";
+};
+
+&spi2 {		/* PB12-PB15: blinker, test button, WS2812 */
+	status = "disabled";
+};
+
+&pwm2 {		/* PA5: SPI1 SCK (it drove LD2 on the Nucleo) */
+	status = "disabled";
+};
+
+&adc1 {		/* PA0: servo PWM / encoder */
+	status = "disabled";
+};
+
+/* Both MCP2515s on SPI1. PB3 (the old SCK) is SWO on the SWD header now. */
+&spi1 {
+	status = "okay";
+	pinctrl-0 = <&spi1_sck_pa5 &spi1_miso_pb4 &spi1_mosi_pb5>;
+	pinctrl-names = "default";
+};
+
+&iwdg {
+	status = "okay";
+};

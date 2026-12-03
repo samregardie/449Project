@@ -1,0 +1,118 @@
+/*
+ * N3 (rear, drivetrain, Z3 on the PCB = U3) pin assignments.
+ * Board-wide changes (clock, SPI1 pins, disabled board peripherals) are in
+ * ../stm32-common/pcb.dtsi. Pins are listed in ../pins.md.
+ *
+ * Interrupt pins need different pin numbers (one EXTI line per number).
+ * In use: CAN INT 12 and 7, encoders 0, 1, 8, 9, test button 14.
+ */
+
+#include "../stm32-common/pcb.dtsi"
+
+/ {
+	aliases {
+		can-a = &can_a;
+		can-b = &can_b;
+	};
+};
+
+&spi1 {
+	/* Entry 0 -> reg <0>, entry 1 -> reg <1> */
+	cs-gpios = <&gpiod 2 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>,	/* CAN A CS */
+		   <&gpiob 6 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;	/* CAN B CS */
+
+	can_a: mcp2515@0 {
+		compatible = "microchip,mcp2515";
+		reg = <0>;
+		spi-max-frequency = <10000000>;
+		int-gpios = <&gpioc 12 GPIO_ACTIVE_LOW>;
+		osc-freq = <16000000>;		/* Y1-Y6 on the PCB */
+		bitrate = <500000>;
+		status = "okay";
+	};
+
+	can_b: mcp2515@1 {
+		compatible = "microchip,mcp2515";
+		reg = <1>;
+		spi-max-frequency = <10000000>;
+		int-gpios = <&gpiob 7 GPIO_ACTIVE_LOW>;
+		osc-freq = <16000000>;
+		bitrate = <500000>;
+		status = "okay";
+	};
+};
+
+/* Both motor PWMs on TIM3: right PA6 = CH1 (L298N IN1), left PA7 = CH2 (IN3) */
+&timers3 {
+	status = "okay";
+
+	pwm3: pwm {
+		status = "okay";
+		pinctrl-0 = <&tim3_ch1_pa6 &tim3_ch2_pa7>;
+		pinctrl-names = "default";
+	};
+};
+
+/* Test button S1 is on PB14 here, not the Nucleo's PC13 (pulled up, press = low) */
+&user_button {
+	gpios = <&gpiob 14 GPIO_ACTIVE_LOW>;
+};
+
+/ {
+	/* pin -> resistor -> LED -> GND, so high = on */
+	blinkers {
+		compatible = "gpio-leds";
+
+		blink_left: blink_rl {
+			gpios = <&gpiob 13 GPIO_ACTIVE_HIGH>;
+		};
+
+		blink_right: blink_rr {
+			gpios = <&gpiob 8 GPIO_ACTIVE_HIGH>;
+		};
+	};
+
+	zephyr,user {
+		/* <A>, <B> (J7 right, J8 left) */
+		enc-right-gpios = <&gpioa 0 GPIO_ACTIVE_HIGH>,
+				  <&gpioa 1 GPIO_ACTIVE_HIGH>;
+		enc-left-gpios = <&gpioa 8 GPIO_ACTIVE_HIGH>,
+				 <&gpioa 9 GPIO_ACTIVE_HIGH>;
+
+		/* L298N IN2, IN4 */
+		motor-right-dir-gpios = <&gpioa 4 GPIO_ACTIVE_HIGH>;
+		motor-left-dir-gpios = <&gpioc 5 GPIO_ACTIVE_HIGH>;
+
+		/* L298N ENA, ENB (JP10/JP12 set to the STM32) */
+		motor-right-en-gpios = <&gpiob 0 GPIO_ACTIVE_HIGH>;
+		motor-left-en-gpios = <&gpiob 1 GPIO_ACTIVE_HIGH>;
+
+		/*
+		 * 5 V regulator (IC5) for the L298N logic and the ACS712s. PB2 high
+		 * turns it off (Q5 pulls EN low, and R112 pulls PB2 up), so the drive
+		 * is unpowered until we drive PB2 low. Active low: setting the pin
+		 * to 1 turns the drive on.
+		 */
+		drive-power-gpios = <&gpiob 2 GPIO_ACTIVE_LOW>;
+
+		/* Test points (PWM_OUT is TP15 on the right motor PWM, PA6) */
+		dir-a-gpios = <&gpioc 1 GPIO_ACTIVE_HIGH>;	/* TP59 */
+		pwm-set-gpios = <&gpioc 0 GPIO_ACTIVE_HIGH>;	/* TP14 */
+
+		deg-a-gpios = <&gpioc 11 GPIO_ACTIVE_HIGH>;
+		deg-b-gpios = <&gpioc 10 GPIO_ACTIVE_HIGH>;
+		err-gpios = <&gpioa 15 GPIO_ACTIVE_HIGH>;
+
+		can-rx-a-gpios = <&gpioc 8 GPIO_ACTIVE_HIGH>;
+		can-rx-b-gpios = <&gpioc 9 GPIO_ACTIVE_HIGH>;
+		can-tx-a-gpios = <&gpioc 6 GPIO_ACTIVE_HIGH>;
+		can-tx-b-gpios = <&gpioc 7 GPIO_ACTIVE_HIGH>;
+
+		/* No RELAY_TX on Z3, and Lab 5's SYNC, LEADER, REF_RX and PPS have no pin on the PCB */
+
+		/* Motor period (20 kHz) is a placeholder */
+		pwms = <&pwm3 1 PWM_USEC(50) PWM_POLARITY_NORMAL>,
+		       <&pwm3 2 PWM_USEC(50) PWM_POLARITY_NORMAL>;
+		pwm-names = "motor_right", "motor_left";
+	};
+};

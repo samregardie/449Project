@@ -1,0 +1,101 @@
+/*
+ * N2 (front, steering, Z2 on the PCB = U7) pin assignments.
+ * Board-wide changes (clock, SPI1 pins, disabled board peripherals) are in
+ * ../stm32-common/pcb.dtsi. Pins are listed in ../pins.md.
+ * Common code needs the same labels on both nodes (CAN, DEG_A/B, ERR,
+ * blinkers, CAN test points).
+ *
+ * Interrupt pins need different pin numbers (one EXTI line per number).
+ * In use: CAN INT 10 and 8, test button 13.
+ */
+
+#include "../stm32-common/pcb.dtsi"
+
+/ {
+	aliases {
+		can-a = &can_a;
+		can-b = &can_b;
+	};
+
+	chosen {
+		zephyr,canbus = &can_a;	/* only for samples like can/counter */
+	};
+};
+
+&spi1 {
+	/* Entry 0 -> reg <0>, entry 1 -> reg <1> */
+	cs-gpios = <&gpiob 6 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>,	/* CAN A CS */
+		   <&gpioc 7 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;	/* CAN B CS */
+
+	can_a: mcp2515@0 {
+		compatible = "microchip,mcp2515";
+		reg = <0>;
+		spi-max-frequency = <10000000>;
+		int-gpios = <&gpiob 10 GPIO_ACTIVE_LOW>;
+		osc-freq = <16000000>;		/* Y1-Y6 on the PCB */
+		bitrate = <500000>;
+		status = "okay";
+	};
+
+	can_b: mcp2515@1 {
+		compatible = "microchip,mcp2515";
+		reg = <1>;
+		spi-max-frequency = <10000000>;
+		int-gpios = <&gpioa 8 GPIO_ACTIVE_LOW>;
+		osc-freq = <16000000>;
+		bitrate = <500000>;
+		status = "okay";
+	};
+};
+
+/* Servo: PA0 (J9 pin 1) */
+&timers5 {
+	status = "okay";
+
+	pwm5: pwm {
+		status = "okay";
+		pinctrl-0 = <&tim5_ch1_pa0>;
+		pinctrl-names = "default";
+	};
+};
+
+/ {
+	/* pin -> resistor -> LED -> GND, so high = on */
+	blinkers {
+		compatible = "gpio-leds";
+
+		blink_left: blink_fl {
+			gpios = <&gpioa 6 GPIO_ACTIVE_HIGH>;	/* net FL_BLINK */
+		};
+
+		blink_right: blink_fr {
+			gpios = <&gpiob 9 GPIO_ACTIVE_HIGH>;	/* net FR_BLINK */
+		};
+	};
+
+	zephyr,user {
+		pwms = <&pwm5 1 PWM_MSEC(20) PWM_POLARITY_NORMAL>;
+		pwm-names = "servo";
+
+		/*
+		 * Servo 7 V regulator (IC6). PC3 high turns it off (Q4 pulls EN low,
+		 * and R111 pulls PC3 up), so the servo is unpowered until we drive
+		 * PC3 low. Active low: setting the pin to 1 turns the servo on.
+		 */
+		servo-power-gpios = <&gpioc 3 GPIO_ACTIVE_LOW>;
+
+		/* LEDs and test points */
+		deg-a-gpios = <&gpioa 1 GPIO_ACTIVE_HIGH>;
+		deg-b-gpios = <&gpioa 4 GPIO_ACTIVE_HIGH>;
+		err-gpios = <&gpiob 0 GPIO_ACTIVE_HIGH>;
+		can-rx-a-gpios = <&gpioa 10 GPIO_ACTIVE_HIGH>;
+		can-rx-b-gpios = <&gpioa 9 GPIO_ACTIVE_HIGH>;
+		can-tx-a-gpios = <&gpioa 7 GPIO_ACTIVE_HIGH>;
+		can-tx-b-gpios = <&gpiob 8 GPIO_ACTIVE_HIGH>;
+		relay-tx-gpios = <&gpioc 1 GPIO_ACTIVE_HIGH>;
+
+		/* Lab 5's SYNC, LEADER, REF_RX and PPS have no pin on the PCB */
+	};
+};
+
+/* Test button S4 on PC13, same pin as the Nucleo's B1: the board's sw0 fits */
