@@ -2,6 +2,7 @@
 
 Firmware for the STM32 Nucleo-F401RE (Zephyr) and the Raspberry Pi cockpit.
 
+- `lab6/`: Lab 6, Lab 5 ported to our PCB; pins in [`lab6/pins.md`](lab6/pins.md). `west build-front`/`build-rear` build it
 - `lab3/`: Lab 3 apps (`stm32-front`, `stm32-rear`, `pi/proxy_receiver`); pins in [`lab3/pins.md`](lab3/pins.md)
 - `lab2/stm32/`: Lab 2 Zephyr app
 - `setup449`: shell setup script
