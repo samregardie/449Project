@@ -79,7 +79,7 @@ EXTI lines in use: CAN 12, 7; encoders 0, 1, 8, 9; button 14.
 | SPI SCK / MOSI / MISO | GPIO11 / GPIO10 / GPIO9 | same |
 | CS bus A / B | CE0 GPIO8 / CE1 GPIO7 | same |
 | INT bus A / B | GPIO25 (22) / GPIO24 (18) | same |
-| Test button | - | GPIO0 (27), S5 |
+| Test button | wheel button only | GPIO0 (27), S5 (pulled up, press = low), as well as the wheel button |
 | LEDs strip J16 | - | GPIO18 (12), 12 V connector |
 | LEDs strip J17 | - | GPIO20 (38), 12 V connector |
-| LEADER / SYNC / PPS | GPIO16 / GPIO20 / GPIO23 | not routed; GPIO20 is now J17's data line |
+| LEADER / SYNC / PPS | GPIO16 / GPIO20 / GPIO23 | removed: not routed, and GPIO20 is now J17's data line. PPS still prints |

@@ -1,10 +1,10 @@
 /*
  * N1 cockpit: wheel state over UDP in, CAN out on canA and canB.
  *
- * The message catalog and log entries are in lab5/stm32-common/include/catalog.h
+ * The message catalog and log entries are in lab6/stm32-common/include/catalog.h
  * and the Raft config in raft_config.h, both shared with the STM32s (build.sh
- * adds that folder to the include path). N1's HB fault is the test button or a
- * lost wheel link.
+ * adds that folder to the include path). N1's HB fault is the test button (the
+ * wheel's or S5 on the PCB) or a lost wheel link.
  */
 
 #include <stdio.h>
@@ -50,10 +50,8 @@
 #define DEG_A_GPIO 13
 #define DEG_B_GPIO 19
 #define ERR_GPIO 26
-#define LEADER_GPIO 16 // high while this node is the Raft leader
-#define SYNC_GPIO 20   // high while this node's clock follows global time
-#define PPS_GPIO 23    // rising edge on every whole second of global time
-#define PPS_HIGH_MS 100
+#define TEST_BUTTON_GPIO 0 // S5, pulled up on the PCB, press = low. ID_SD: the firmware only uses it at boot
+// No LEADER, SYNC or PPS pin on the PCB (GPIO20 is now the J17 LED strip data line)
 static const int can_tx_gpio[2] = { 5, 6 }; // CAN_TX_A, CAN_TX_B
 
 #define TICK_MS RAFT_HEARTBEAT_MS // REF goes out on every tick
@@ -62,6 +60,7 @@ static const int can_tx_gpio[2] = { 5, 6 }; // CAN_TX_A, CAN_TX_B
 #define RELAY_DETECT_MS 30 // one missed heartbeat, plus margin (same as the STM32 relay)
 #define UDP_TIMEOUT_MS 200 // wheel link lost. TODO (team): justify; Wi-Fi gaps exceed 60 ms
 #define DOUBLE_PRESS_MS 500
+#define DEBOUNCE_US 20000 // a press counts only after the button pin was quiet this long
 #define TURN_THRESHOLD 30 // blinker cancels after steering past this and back
 
 #define SCALE ((32768 + 99) / 100) // int16 -> -100..100, same as Lab 2
@@ -390,7 +389,6 @@ static void *tick(void *arg)
 
     pthread_mutex_lock(&lock);
     seen_locked(now, seen);
-    bool synced = is_leader || now - last_ref_ms <= HB_TIMEOUT_MS; // the leader's clock is global time
     bool test = test_fault;
     int64_t udp_age = now - last_udp_ms;
     // A bus is degraded when we hear no other zone on it
@@ -410,8 +408,6 @@ static void *tick(void *arg)
     int route = route_locked(now);
     pthread_mutex_unlock(&lock);
     raft_poll();
-    gpioWrite(LEADER_GPIO, is_leader);
-    gpioWrite(SYNC_GPIO, synced);
 
     if (route != printed_route) {
       printf("[N1] ROUTE relay N2<->N3 %s\n",
@@ -563,9 +559,9 @@ static void *input(void *arg)
   return NULL;
 }
 
-// PPS (Part 6.4): rising edge on every whole second of global time, then the
-// same print as the STM32s. We use no drift ratio (ratio 1, corr 0); step is
-// how far the last REF moved our clock (0 while we lead).
+// PPS (Part 6.4): on every whole second of global time, the same print as the
+// STM32s (no PPS pin on the PCB). We use no drift ratio (ratio 1, corr 0);
+// step is how far the last REF moved our clock (0 while we lead).
 static void *pps(void *arg)
 {
   while (!quit) {
@@ -577,7 +573,6 @@ static void *pps(void *arg)
     struct timespec ts = { .tv_sec = at / 1000000, .tv_nsec = at % 1000000 * 1000 };
     clock_nanosleep(CLOCK_MONOTONIC, TIMER_ABSTIME, &ts, NULL);
 
-    gpioWrite(PPS_GPIO, 1);
     int64_t g = global_gettime(), l = now_us();
     pthread_mutex_lock(&lock);
     bool leading = raftnode_is_leader();
@@ -588,10 +583,32 @@ static void *pps(void *arg)
            (long long)(g / 1000000), (long long)(g % 1000000),
            (long long)(l / 1000000), (long long)(l % 1000000), (long long)step,
            synced ? "" : " (not synced)");
-    usleep(PPS_HIGH_MS * 1000);
-    gpioWrite(PPS_GPIO, 0);
   }
   return NULL;
+}
+
+// Test button, wheel or S5: a single press enters error, a second press
+// within DOUBLE_PRESS_MS exits. Caller holds `lock`.
+static void test_press_locked(int64_t now)
+{
+  static int64_t last_press;
+  bool double_press = test_fault && now - last_press <= DOUBLE_PRESS_MS;
+  test_fault = !double_press;
+  last_press = now;
+}
+
+// pigpio calls this from its own thread on every edge of S5. Bounces come
+// right after an edge, so a falling edge counts only after a quiet pin.
+static void on_test_button(int gpio, int level, uint32_t tick)
+{
+  static uint32_t last_edge;
+  bool quiet = tick - last_edge > DEBOUNCE_US;
+  last_edge = tick;
+  if (level == 0 && quiet) {
+    pthread_mutex_lock(&lock);
+    test_press_locked(now_ms());
+    pthread_mutex_unlock(&lock);
+  }
 }
 
 int main()
@@ -601,11 +618,14 @@ int main()
   gpioSetSignalFunc(SIGINT, on_signal);
   gpioSetSignalFunc(SIGTERM, on_signal);
   const int outputs[] = { UDP_RX_GPIO, CMD_TX_GPIO, DEG_A_GPIO, DEG_B_GPIO, ERR_GPIO,
-                          LEADER_GPIO, SYNC_GPIO, PPS_GPIO, can_tx_gpio[0], can_tx_gpio[1] };
+                          can_tx_gpio[0], can_tx_gpio[1] };
   for (size_t i = 0; i < sizeof(outputs) / sizeof(outputs[0]); i++) {
     gpioSetMode(outputs[i], PI_OUTPUT);
     gpioWrite(outputs[i], PI_LOW);
   }
+  gpioSetMode(TEST_BUTTON_GPIO, PI_INPUT);
+  gpioSetPullUpDown(TEST_BUTTON_GPIO, PI_PUD_OFF); // the PCB has the pull-up
+  gpioSetAlertFunc(TEST_BUTTON_GPIO, on_test_button);
 
   // ifindex 0 receives from both interfaces; recvfrom says which one
   struct sockaddr_can can_addr = { .can_family = AF_CAN, .can_ifindex = 0 };
@@ -656,7 +676,6 @@ int main()
   DIJOYSTATE2_t state;
   uint8_t seq_ctrl = 0;
   bool prev_left = false, prev_right = false, prev_test = false, turned = false;
-  int64_t last_test_press = 0;
 
   while (!quit) {
     if (recv(sockfd, buf, sizeof(buf), 0) <= 4)
@@ -673,12 +692,8 @@ int main()
     pthread_mutex_lock(&lock);
     last_udp_ms = now;
 
-    // Single press enters error, a second press within 500 ms exits
-    if (test && !prev_test) {
-      bool double_press = test_fault && now - last_test_press <= DOUBLE_PRESS_MS;
-      test_fault = !double_press;
-      last_test_press = now;
-    }
+    if (test && !prev_test)
+      test_press_locked(now);
 
     // A paddle starts that side's blinker, or cancels one that is on
     if ((left && !prev_left) || (right && !prev_right)) {
@@ -706,9 +721,9 @@ int main()
     toggle(CMD_TX_GPIO);
   }
 
-  // Stop tick and pps first, they drive the LEDs (pps can take up to ~1 s: it
-  // may be waiting for the next second). Then turn every output off: pigpio
-  // leaves pins as they were, so LEADER would stay lit after we exit.
+  // Stop tick and pps first (pps can take up to ~1 s: it may be waiting for
+  // the next second); tick drives the LEDs. Then turn every output off:
+  // pigpio leaves pins as they were, so ERR would stay lit after we exit.
   // (can_rx and input only toggle the CAN_TX test points, when they send.)
   pthread_join(tick_tid, NULL);
   pthread_join(pps_tid, NULL);
