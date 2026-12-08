@@ -12,10 +12,16 @@
 &clk_hse {
 	/delete-property/ hse-bypass;
 	clock-frequency = <DT_FREQ_M(16)>;
+	status = "okay";
 };
 
 &pll {
-	div-m = <16>;
+	div-m = <16>;		/* 16 MHz crystal / 16 = 1 MHz into the PLL */
+	mul-n = <336>;
+	div-p = <4>;		/* 84 MHz system clock */
+	div-q = <7>;
+	clocks = <&clk_hse>;
+	status = "okay";
 };
 
 /*
