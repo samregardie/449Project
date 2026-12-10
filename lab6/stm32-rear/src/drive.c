@@ -19,10 +19,11 @@
 #include "encoder.h"
 #include "motor.h"
 
-/* Linear: full throttle = 30 ticks per 10 ms (~40% of the measured max) */
-#define MAX_VELOCITY 60.0f
+/* Linear: full throttle = 70 ticks per 10 ms, just under the measured max (~71,
+ * encoder.h). Little headroom: near full throttle the PI runs at full duty */
+#define MAX_VELOCITY 70.0f
 #define THROTTLE_DEADBAND 2	/* |throttle| below this (i.e. +/-1%) means 0 */
-#define STOPPED_VELOCITY 3.0f	/* slower than this (5% of max) counts as stopped */
+#define STOPPED_VELOCITY 3.0f	/* slower than this counts as stopped */
 
 /* PI gains: velocity error (ticks per 10 ms) -> duty. TODO (team): tune */
 #define KP 20.0f
