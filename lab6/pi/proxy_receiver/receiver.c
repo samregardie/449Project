@@ -687,6 +687,7 @@ int main()
     int8_t throttle = state.lY / SCALE;
     int8_t brake = state.lRz / SCALE;
     bool left = state.rgbButtons[5], right = state.rgbButtons[4], test = state.rgbButtons[1];
+    bool reverse = state.rgbButtons[0];
     int64_t now = now_ms();
 
     pthread_mutex_lock(&lock);
@@ -715,7 +716,8 @@ int main()
 
     int16_t s = atomic_exchange(&inject_bad, false) ? 1000 : steer;
     uint8_t d[8] = { seq_ctrl++ & CAN_SEQ_MASK, s & 0xFF, (uint16_t)s >> 8, throttle, brake,
-                     left | right << 1 | test << 2 };
+                     (left ? CTRL_BTN_LEFT : 0) | (right ? CTRL_BTN_RIGHT : 0) |
+                     (test ? CTRL_BTN_TEST : 0) | (reverse ? CTRL_BTN_REVERSE : 0) };
     d[6] = crc8(d, 6);
     send_both(CAN_ID_CTRL, d);
     toggle(CMD_TX_GPIO);

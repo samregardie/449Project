@@ -70,6 +70,14 @@
 /* Byte 0: seq in the low nibble, flags in the high */
 #define CAN_SEQ_MASK 0x0F
 
+/* CTRL byte 5 */
+enum ctrl_button {
+	CTRL_BTN_LEFT = 1 << 0,
+	CTRL_BTN_RIGHT = 1 << 1,
+	CTRL_BTN_TEST = 1 << 2,
+	CTRL_BTN_REVERSE = 1 << 3,	/* A held: the gas pedal drives backwards */
+};
+
 /* FAULT byte 2 */
 enum fault_reason {
 	FAULT_HB_LOST = 1,

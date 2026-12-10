@@ -28,7 +28,9 @@ static void on_ctrl(const struct can_frame *f)
 
 	/* First, so the drive has left the error state */
 	errorstate_ctrl_ok();
-	drive_command(c.throttle, c.brake > BRAKE_THRESHOLD);
+	int32_t throttle = (c.buttons & CTRL_BTN_REVERSE) ? -c.throttle : c.throttle;
+
+	drive_command(throttle, c.brake > BRAKE_THRESHOLD);
 }
 
 int main(void)
