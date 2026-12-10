@@ -12,6 +12,7 @@
 #include "raft.h"
 #include "relay.h"
 #include "servo.h"
+#include "sense.h"
 
 #define FORCE_PERIOD_MS 50
 
@@ -32,6 +33,13 @@ static void on_ctrl(const struct can_frame *f)
 	servo_command(c.steer);
 }
 
+/* Battery and servo current (one direction only: the INA181's REF is grounded) */
+static const struct sense_input sense_inputs[] = {
+	{ "batt", 'V', ADC_DT_SPEC_GET_BY_NAME(DT_PATH(zephyr_user), batt), SENSE_BATT_MV_PER_V, 0, false },
+	{ "servo", 'A', ADC_DT_SPEC_GET_BY_NAME(DT_PATH(zephyr_user), i_servo), SENSE_INA181_MV_PER_A, 0,
+	  false },
+};
+
 int main(void)
 {
 	if (servo_init() != 0 || errorstate_init(servo_set_error) != 0 ||
@@ -45,6 +53,9 @@ int main(void)
 	/* Not needed to drive safely, so a failure here doesn't stop the node */
 	if (buzzer_init() != 0) {
 		printk("buzzer init failed\n");
+	}
+	if (sense_start(sense_inputs, ARRAY_SIZE(sense_inputs)) != 0) {
+		printk("sense init failed\n");
 	}
 
 	/* FORCE_TX: a dummy counter every 50 ms, at main's priority (the lowest) */

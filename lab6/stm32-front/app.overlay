@@ -79,6 +79,9 @@
 		       <&pwm2 1 PWM_USEC(250) PWM_POLARITY_NORMAL>;
 		pwm-names = "servo", "buzzer";
 
+		io-channels = <&adc1 12>, <&adc1 14>;
+		io-channel-names = "batt", "i_servo";
+
 		/*
 		 * Servo 7 V regulator (IC6). PC3 high turns it off (Q4 pulls EN low,
 		 * and R111 pulls PC3 up), so the servo is unpowered until we drive
@@ -116,4 +119,18 @@
 	status = "okay";
 	pinctrl-0 = <&tim2_ch1_pa15>;
 	pinctrl-names = "default";
+};
+
+/* Battery (PC2, pcb.dtsi) and servo current: INA181A2 across R71 in the 7 V line, 1 V/A */
+&adc1 {
+	status = "okay";
+	pinctrl-0 = <&adc1_in12_pc2 &adc1_in14_pc4>;
+
+	channel@e {		/* IN14 = PC4 */
+		reg = <14>;
+		zephyr,gain = "ADC_GAIN_1";
+		zephyr,reference = "ADC_REF_INTERNAL";	/* VREF+ = 3.3 V */
+		zephyr,acquisition-time = <ADC_ACQ_TIME_MAX>;
+		zephyr,resolution = <12>;
+	};
 };
