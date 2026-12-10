@@ -27,7 +27,6 @@
 #include "publisher.h"
 
 #define QUEUE_SIZE 1000   // handout: keep the last 1,000 entries while the uplink is down
-#define HEARTBEAT_MS 1000
 #define HEARTBEAT_TTL_S 3 // the GUI shows its stale banner once the key expires
 #define POLL_MS 50
 // Connect and command timeout, so a dead uplink can't hang us. Generous: campus
@@ -48,10 +47,7 @@ struct pub_entry {
 static pthread_mutex_t q_lock = PTHREAD_MUTEX_INITIALIZER;
 static struct pub_entry queue[QUEUE_SIZE]; // ring buffer, oldest at q_head
 static int q_head, q_count;
-static int64_t status_global_us;
-static int status_leader;
-static char status_network[96];
-static char status_errors[96];
+static struct pub_status status;
 
 // Only the publisher thread uses these
 static const char *host, *password;
@@ -72,13 +68,10 @@ void publisher_commit(uint16_t index, uint8_t term, uint8_t entry, bool replayed
   pthread_mutex_unlock(&q_lock);
 }
 
-void publisher_status(int64_t global_us, int leader, const char *network, const char *errors)
+void publisher_status(const struct pub_status *s)
 {
   pthread_mutex_lock(&q_lock);
-  status_global_us = global_us;
-  status_leader = leader;
-  snprintf(status_network, sizeof(status_network), "%s", network);
-  snprintf(status_errors, sizeof(status_errors), "%s", errors);
+  status = *s;
   pthread_mutex_unlock(&q_lock);
 }
 
@@ -194,15 +187,21 @@ static bool send_heartbeat(void)
   struct timespec wall;
   clock_gettime(CLOCK_REALTIME, &wall);
   pthread_mutex_lock(&q_lock);
-  long long global_us = status_global_us;
-  int leader = status_leader;
-  char network[sizeof(status_network)], errors[sizeof(status_errors)];
-  memcpy(network, status_network, sizeof(network));
-  memcpy(errors, status_errors, sizeof(errors));
+  struct pub_status s = status;
   pthread_mutex_unlock(&q_lock);
+  if (!s.source)
+    return true; // tick() hasn't handed over a status yet
 
-  redisReply *r = redisCommand(rc, "HSET vehicle:heartbeat wall_ms %lld global_us %lld leader %d network %s errors %s",
-                               wall.tv_sec * 1000LL + wall.tv_nsec / 1000000, global_us, leader, network, errors);
+  redisReply *r = redisCommand(rc,
+      "HSET vehicle:heartbeat wall_ms %lld global_us %lld leader %d network %s errors %s"
+      " source %s steer %d throttle %d brake %d reverse %d blink %s"
+      " udp_age_ms %lld n2_a_ms %lld n2_b_ms %lld n3_a_ms %lld n3_b_ms %lld route %s"
+      " term %d commit_index %d log_length %d log_size %d synced %d ref_step_us %lld",
+      wall.tv_sec * 1000LL + wall.tv_nsec / 1000000, (long long)s.global_us, s.leader, s.network, s.errors,
+      s.source, s.steer, s.throttle, s.brake, s.reverse, s.blink,
+      (long long)s.udp_age_ms, (long long)s.hb_age_ms[0][0], (long long)s.hb_age_ms[0][1],
+      (long long)s.hb_age_ms[1][0], (long long)s.hb_age_ms[1][1], s.route,
+      s.term, s.commit_index, s.log_length, s.log_size, s.synced, (long long)s.ref_step_us);
   bool ok = r && r->type != REDIS_REPLY_ERROR;
   freeReplyObject(r);
   if (!ok)
@@ -229,7 +228,7 @@ static void *run(void *arg)
       continue;
     }
     bool ok = send_entries();
-    if (ok && mono_ms() - last_heartbeat >= HEARTBEAT_MS) {
+    if (ok && mono_ms() - last_heartbeat >= PUB_STATUS_MS) {
       ok = send_heartbeat();
       last_heartbeat = mono_ms();
     }

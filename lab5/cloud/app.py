@@ -1,6 +1,6 @@
 """Vehicle mirror: one password-protected page showing what the Pi published to Redis.
 
-`/` serves page.html once; the page then asks `/state` for fresh data every second
+`/` serves page.html once; the page then asks `/state` for fresh data twice a second
 and updates itself in place, so nothing reloads.
 """
 import os
@@ -71,6 +71,18 @@ def relays(nodes):
     return result
 
 
+def field(name, kind=int):
+    """A field of the last heartbeat, or None if the Pi doesn't send it (the lab5
+    publisher sends only wall_ms, global_us, leader, network and errors)"""
+    value = last_heartbeat.get(name)
+    return None if value in (None, "") else kind(value)
+
+
+def flag(name):
+    value = field(name)
+    return None if value is None else value == 1
+
+
 @app.get("/", response_class=HTMLResponse)
 def page():
     return PAGE
@@ -98,7 +110,28 @@ def state():
         # Why the vehicle is in the error state, from the Pi's live view: ["N3 self-test", ...]
         "errors": [e for e in last_heartbeat.get("errors", "").split(", ") if e],
         "leader": int(last_heartbeat.get("leader", 0)),  # 0 = unknown
-        "term": int(entries[0]["term"]) if entries else None,
+        "term": field("term") or (int(entries[0]["term"]) if entries else None),
+        "commit_index": field("commit_index"),
+        "pi_log_length": field("log_length"),  # the Pi's own log, mirrored or not
+        "log_size": field("log_size"),
+        # Driver inputs from the last wheel/phone packet; source None = old publisher
+        "drive": {
+            "source": field("source", str),
+            "steer": field("steer"),
+            "throttle": field("throttle"),
+            "brake": field("brake"),
+            "reverse": flag("reverse"),
+            "blink": field("blink", str),
+        },
+        # Ages in ms since the Pi last heard each thing
+        "links": {
+            "udp_age_ms": field("udp_age_ms"),
+            "hb_ms": [{"id": n, "name": NODE_NAMES[n], "a": field(f"n{n}_a_ms"), "b": field(f"n{n}_b_ms")}
+                      for n in (2, 3)],
+            "route": field("route", str),
+            "synced": flag("synced"),
+            "ref_step_us": field("ref_step_us"),
+        },
         "global_us": int(last_heartbeat["global_us"]) if last_heartbeat else None,
         "held_events": held,
         "log_length": r.xlen("vehicle:log"),

@@ -77,6 +77,8 @@ static uint8_t zone_reason[2]; // last FAULT reason (FAULT_*) while its HB fault
 static uint8_t zone_buses[2]; // HB byte 2: bit0 = it hears someone on A, bit1 = on B
 static bool test_fault;
 static int blink_req; // from the paddles
+static int last_steer, last_throttle, last_brake; // last wheel/phone packet, for the cloud mirror
+static bool last_reverse, last_from_phone;         // phone = sent from this Pi (lab6/pi/phone)
 
 static atomic_bool inject_bad;
 
@@ -354,6 +356,41 @@ static int route_locked(int64_t now)
   return split(now) ? 2 : 0;
 }
 
+// Everything the cloud mirror shows, from tick(). blink and route are what
+// this tick sent and decided.
+static void publish_status(int64_t now, const struct node_seen seen[RAFT_N + 1], int blink, int route)
+{
+  static const char *const blink_names[] = { [BLINK_OFF] = "off", [BLINK_LEFT] = "left",
+                                             [BLINK_RIGHT] = "right", [BLINK_HAZARD] = "hazard" };
+  static const char *const route_names[] = { "off", "network", "local" };
+  struct pub_status s = { .blink = blink_names[blink], .route = route_names[route],
+                          .log_size = RAFT_LOG_SIZE };
+
+  pthread_mutex_lock(&lock);
+  struct network n = get_network();
+  error_reasons_locked(now, seen, s.errors, sizeof(s.errors));
+  s.leader = raftnode_leader();
+  s.udp_age_ms = now - last_udp_ms;
+  s.source = s.udp_age_ms > UDP_TIMEOUT_MS ? "none" : last_from_phone ? "phone" : "wheel";
+  s.steer = last_steer;
+  s.throttle = last_throttle;
+  s.brake = last_brake;
+  s.reverse = last_reverse;
+  for (int z = 0; z < 2; z++)
+    for (int b = 0; b < 2; b++)
+      s.hb_age_ms[z][b] = now - last_hb_ms[z][b];
+  s.term = raftnode_term();
+  s.commit_index = log_commit_index();
+  s.log_length = log_last_index();
+  s.synced = raftnode_is_leader() || now - last_ref_ms <= HB_TIMEOUT_MS;
+  s.ref_step_us = ref_step_us;
+  pthread_mutex_unlock(&lock);
+
+  network_format(&n, s.network, sizeof(s.network));
+  s.global_us = global_gettime();
+  publisher_status(&s);
+}
+
 // Every 20 ms: REF and APPEND (while leader), HB_TX, HB_MON, FAULT, BLINK_TX.
 // Only this thread sends these IDs.
 static void *tick(void *arg)
@@ -450,17 +487,10 @@ static void *tick(void *arg)
       send_both(CAN_ID_BLINK, b);
     }
 
-    // Cloud mirror heartbeat contents, once a second (the publisher thread sends it)
-    if (++status_ticks == 1000 / TICK_MS) {
+    // Cloud mirror heartbeat contents (the publisher thread sends it)
+    if (++status_ticks == PUB_STATUS_MS / TICK_MS) {
       status_ticks = 0;
-      char net[96], errors[96];
-      pthread_mutex_lock(&lock);
-      struct network n = get_network();
-      int leader = raftnode_leader();
-      error_reasons_locked(now, seen, errors, sizeof(errors));
-      pthread_mutex_unlock(&lock);
-      network_format(&n, net, sizeof(net));
-      publisher_status(global_gettime(), leader, net, errors);
+      publish_status(now, seen, blink, route);
     }
 
     // Last, after every frame of this tick is out
@@ -678,7 +708,9 @@ int main()
   bool prev_left = false, prev_right = false, prev_test = false, turned = false;
 
   while (!quit) {
-    if (recv(sockfd, buf, sizeof(buf), 0) <= 4)
+    struct sockaddr_in from;
+    socklen_t from_len = sizeof(from);
+    if (recvfrom(sockfd, buf, sizeof(buf), 0, (struct sockaddr *)&from, &from_len) <= 4)
       continue;
     toggle(UDP_RX_GPIO);
     memcpy(&state, buf + 4, sizeof(state));
@@ -692,6 +724,11 @@ int main()
 
     pthread_mutex_lock(&lock);
     last_udp_ms = now;
+    last_steer = steer;
+    last_throttle = throttle;
+    last_brake = brake;
+    last_reverse = reverse;
+    last_from_phone = from.sin_addr.s_addr == htonl(INADDR_LOOPBACK);
 
     if (test && !prev_test)
       test_press_locked(now);
