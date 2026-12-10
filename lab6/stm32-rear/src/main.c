@@ -13,6 +13,7 @@
 #include "leds.h"
 #include "raft.h"
 #include "relay.h"
+#include "reverse.h"
 
 #define BRAKE_THRESHOLD 10	/* brake above 10% counts as pressed */
 
@@ -30,14 +31,24 @@ static void on_ctrl(const struct can_frame *f)
 
 	/* First, so the drive has left the error state */
 	errorstate_ctrl_ok();
-	int32_t throttle = (c.buttons & CTRL_BTN_REVERSE) ? -c.throttle : c.throttle;
+	bool reverse = c.buttons & CTRL_BTN_REVERSE;
+	int32_t throttle = reverse ? -c.throttle : c.throttle;
+
+	reverse_select(reverse);
 
 	drive_command(throttle, c.brake > BRAKE_THRESHOLD);
 }
 
+/* The error state stops the drive and the reverse lights/beeper */
+static void on_error_change(bool error)
+{
+	drive_set_error(error);
+	reverse_set_error(error);
+}
+
 int main(void)
 {
-	if (drive_init() != 0 || errorstate_init(drive_set_error) != 0 ||
+	if (drive_init() != 0 || errorstate_init(on_error_change) != 0 ||
 	    blinker_init() != 0 || relay_init() != 0 || globaltime_init() != 0 ||
 	    raft_init() != 0 ||
 	    canbus_on(CAN_ID_CTRL, on_ctrl) != 0 || canbus_init() != 0) {

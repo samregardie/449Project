@@ -1,5 +1,4 @@
 #include <zephyr/kernel.h>
-#include <zephyr/drivers/led_strip.h>
 
 #include "leds.h"
 
@@ -18,22 +17,26 @@ int leds_init(void)
 		return -ENODEV;
 	}
 
-	return leds_fill(0, 0, 0);
+	return leds_fill(LEDS_NORMAL);
 }
 
-void leds_set(size_t i, uint8_t r, uint8_t g, uint8_t b)
+void leds_set(size_t i, struct led_rgb color)
 {
 	if (i >= COUNT) {
 		return;
 	}
 
 	k_mutex_lock(&lock, K_FOREVER);
-	pixels[i] = (struct led_rgb){ .r = r, .g = g, .b = b };
+	pixels[i] = color;
 	k_mutex_unlock(&lock);
 }
 
 int leds_show(void)
 {
+	if (!device_is_ready(strip)) {
+		return -ENODEV;
+	}
+
 	k_mutex_lock(&lock, K_FOREVER);
 	int ret = led_strip_update_rgb(strip, pixels, COUNT);
 	k_mutex_unlock(&lock);
@@ -41,10 +44,10 @@ int leds_show(void)
 	return ret;
 }
 
-int leds_fill(uint8_t r, uint8_t g, uint8_t b)
+int leds_fill(struct led_rgb color)
 {
 	for (size_t i = 0; i < COUNT; i++) {
-		leds_set(i, r, g, b);
+		leds_set(i, color);
 	}
 
 	return leds_show();

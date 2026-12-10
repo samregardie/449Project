@@ -12,7 +12,9 @@
 /* Starts silent */
 int buzzer_init(void);
 
-/* Play a 50% square wave at freq_hz until the next call; 0 = silent */
-int buzzer_tone(uint32_t freq_hz);
+/* Sound at freq_hz until buzzer_off(). Volume 0..100 % sets the duty cycle
+ * (100 % = a 50 % square wave, the loudest; lower is quieter, not linear) */
+int buzzer_on(uint32_t freq_hz, uint32_t volume_pct);
+int buzzer_off(void);
 
 #endif

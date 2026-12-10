@@ -74,7 +74,7 @@
 	};
 
 	zephyr,user {
-		/* Buzzer period is a placeholder: buzzer_tone() sets it */
+		/* Buzzer period is a placeholder: buzzer_on() sets it */
 		pwms = <&pwm5 1 PWM_MSEC(20) PWM_POLARITY_NORMAL>,
 		       <&pwm2 1 PWM_USEC(250) PWM_POLARITY_NORMAL>;
 		pwm-names = "servo", "buzzer";

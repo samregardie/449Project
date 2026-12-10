@@ -1,4 +1,5 @@
 #include <zephyr/drivers/pwm.h>
+#include <zephyr/sys/util.h>
 
 #include "buzzer.h"
 
@@ -10,17 +11,27 @@ int buzzer_init(void)
 		return -ENODEV;
 	}
 
-	return buzzer_tone(0);
+	return buzzer_off();
 }
 
-int buzzer_tone(uint32_t freq_hz)
+int buzzer_on(uint32_t freq_hz, uint32_t volume_pct)
 {
-	if (freq_hz == 0) {
-		/* Pulse 0 holds the pin low: no current through the piezo */
-		return pwm_set_pulse_dt(&buzzer, 0);
+	if (!pwm_is_ready_dt(&buzzer) || freq_hz == 0) {
+		return -EINVAL;
 	}
 
 	uint32_t period_ns = NSEC_PER_SEC / freq_hz;
+	uint32_t pulse_ns = period_ns / 2 * MIN(volume_pct, 100) / 100;
 
-	return pwm_set_dt(&buzzer, period_ns, period_ns / 2);
+	return pwm_set_dt(&buzzer, period_ns, pulse_ns);
+}
+
+int buzzer_off(void)
+{
+	if (!pwm_is_ready_dt(&buzzer)) {
+		return -ENODEV;
+	}
+
+	/* Pulse 0 holds the pin low: no current through the piezo */
+	return pwm_set_pulse_dt(&buzzer, 0);
 }
