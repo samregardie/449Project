@@ -356,34 +356,25 @@ static int route_locked(int64_t now)
   return split(now) ? 2 : 0;
 }
 
-// Everything the cloud mirror shows, from tick(). blink and route are what
-// this tick sent and decided.
-static void publish_status(int64_t now, const struct node_seen seen[RAFT_N + 1], int blink, int route)
+// Everything the cloud mirror shows, from tick(). blink is what this tick sent.
+static void publish_status(int64_t now, const struct node_seen seen[RAFT_N + 1], int blink)
 {
   static const char *const blink_names[] = { [BLINK_OFF] = "off", [BLINK_LEFT] = "left",
                                              [BLINK_RIGHT] = "right", [BLINK_HAZARD] = "hazard" };
-  static const char *const route_names[] = { "off", "network", "local" };
-  struct pub_status s = { .blink = blink_names[blink], .route = route_names[route],
-                          .log_size = RAFT_LOG_SIZE };
+  struct pub_status s = { .blink = blink_names[blink], .log_size = RAFT_LOG_SIZE };
 
   pthread_mutex_lock(&lock);
   struct network n = get_network();
   error_reasons_locked(now, seen, s.errors, sizeof(s.errors));
   s.leader = raftnode_leader();
-  s.udp_age_ms = now - last_udp_ms;
-  s.source = s.udp_age_ms > UDP_TIMEOUT_MS ? "none" : last_from_phone ? "phone" : "wheel";
+  s.source = now - last_udp_ms > UDP_TIMEOUT_MS ? "none" : last_from_phone ? "phone" : "wheel";
   s.steer = last_steer;
   s.throttle = last_throttle;
   s.brake = last_brake;
   s.reverse = last_reverse;
-  for (int z = 0; z < 2; z++)
-    for (int b = 0; b < 2; b++)
-      s.hb_age_ms[z][b] = now - last_hb_ms[z][b];
   s.term = raftnode_term();
   s.commit_index = log_commit_index();
   s.log_length = log_last_index();
-  s.synced = raftnode_is_leader() || now - last_ref_ms <= HB_TIMEOUT_MS;
-  s.ref_step_us = ref_step_us;
   pthread_mutex_unlock(&lock);
 
   network_format(&n, s.network, sizeof(s.network));
@@ -490,7 +481,7 @@ static void *tick(void *arg)
     // Cloud mirror heartbeat contents (the publisher thread sends it)
     if (++status_ticks == PUB_STATUS_MS / TICK_MS) {
       status_ticks = 0;
-      publish_status(now, seen, blink, route);
+      publish_status(now, seen, blink);
     }
 
     // Last, after every frame of this tick is out

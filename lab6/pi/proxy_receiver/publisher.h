@@ -1,6 +1,6 @@
 /*
  * Cloud mirror (Lab 5 extra credit): publishes committed log entries and a
- * heartbeat (status, inputs, links; every PUB_STATUS_MS) to Redis on the cloud VM, best effort.
+ * heartbeat (status and driver inputs, every PUB_STATUS_MS) to Redis on the cloud VM, best effort.
  *
  * The real-time threads only copy into memory here (publisher_commit,
  * publisher_status). One normal-priority thread does all the network I/O,
@@ -21,7 +21,7 @@ void publisher_commit(uint16_t index, uint8_t term, uint8_t entry, bool replayed
                       int64_t global_us);
 
 // How often tick() hands over a status and the publisher sends it
-#define PUB_STATUS_MS 200
+#define PUB_STATUS_MS 100
 
 // What the next heartbeat reports
 struct pub_status {
@@ -37,15 +37,8 @@ struct pub_status {
   bool reverse;            // A held
   const char *blink;       // "off", "left", "right", "hazard": what we send in BLINK
 
-  // Links
-  int64_t udp_age_ms;      // since the last wheel/phone packet
-  int64_t hb_age_ms[2][2]; // since the last HB, [N2, N3][bus A, B]
-  const char *route;       // relay N2<->N3: "off", "network" or "local"
-
-  // Raft and clock
+  // Raft
   int term, commit_index, log_length, log_size;
-  bool synced;             // we lead, or heard our leader's REF within HB_TIMEOUT_MS
-  int64_t ref_step_us;     // how far the last REF moved our clock
 };
 
 // From tick() every PUB_STATUS_MS: copied, the publisher thread sends it

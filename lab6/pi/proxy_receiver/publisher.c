@@ -192,23 +192,23 @@ static bool send_heartbeat(void)
   if (!s.source)
     return true; // tick() hasn't handed over a status yet
 
-  redisReply *r = redisCommand(rc,
+  // Both commands go out together, so a slow uplink costs one round trip, not two
+  redisAppendCommand(rc,
       "HSET vehicle:heartbeat wall_ms %lld global_us %lld leader %d network %s errors %s"
       " source %s steer %d throttle %d brake %d reverse %d blink %s"
-      " udp_age_ms %lld n2_a_ms %lld n2_b_ms %lld n3_a_ms %lld n3_b_ms %lld route %s"
-      " term %d commit_index %d log_length %d log_size %d synced %d ref_step_us %lld",
+      " term %d commit_index %d log_length %d log_size %d",
       wall.tv_sec * 1000LL + wall.tv_nsec / 1000000, (long long)s.global_us, s.leader, s.network, s.errors,
       s.source, s.steer, s.throttle, s.brake, s.reverse, s.blink,
-      (long long)s.udp_age_ms, (long long)s.hb_age_ms[0][0], (long long)s.hb_age_ms[0][1],
-      (long long)s.hb_age_ms[1][0], (long long)s.hb_age_ms[1][1], s.route,
-      s.term, s.commit_index, s.log_length, s.log_size, s.synced, (long long)s.ref_step_us);
-  bool ok = r && r->type != REDIS_REPLY_ERROR;
-  freeReplyObject(r);
-  if (!ok)
-    return false;
-  r = redisCommand(rc, "EXPIRE vehicle:heartbeat %d", HEARTBEAT_TTL_S);
-  ok = r && r->type != REDIS_REPLY_ERROR;
-  freeReplyObject(r);
+      s.term, s.commit_index, s.log_length, s.log_size);
+  redisAppendCommand(rc, "EXPIRE vehicle:heartbeat %d", HEARTBEAT_TTL_S);
+  bool ok = true;
+  for (int i = 0; i < 2; i++) {
+    redisReply *r = NULL;
+    if (redisGetReply(rc, (void **)&r) != REDIS_OK)
+      return false;
+    ok = ok && r->type != REDIS_REPLY_ERROR;
+    freeReplyObject(r);
+  }
   return ok;
 }
 

@@ -84,21 +84,6 @@
       </div>
     </div>
 
-    <div id="links" hidden>
-      <h2>Links <span class="muted">time since the Pi last heard each</span></h2>
-      <div class="stats">
-        <div class="stat"><div class="muted">Wheel / phone</div><div id="udp" class="value">–</div></div>
-        <div class="stat"><div class="muted">Relay N2↔N3</div><div id="route" class="value">–</div></div>
-        <div class="stat"><div class="muted">Clock sync</div><div id="synced" class="value">–</div><div id="refStep" class="muted"></div></div>
-      </div>
-      <div class="box" style="margin-top: 12px">
-        <table class="net">
-          <thead><tr><th>Heartbeats</th><th class="cell">Bus A</th><th class="cell">Bus B</th></tr></thead>
-          <tbody id="hb"></tbody>
-        </table>
-      </div>
-    </div>
-
     <h2>Network</h2>
     <div class="box">
       <table class="net">
@@ -181,12 +166,7 @@
     return [lines.join(' · '), relays.some(r => !r.via.length) ? 'bad' : ''];
   }
 
-  // Thresholds the Pi uses (receiver.c), so the page colours match its decisions
-  const HB_TIMEOUT_MS = 60;    // 3 missed heartbeats: that node is lost on that bus
-  const UDP_TIMEOUT_MS = 200;  // wheel/phone link lost: error state
-
   const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '–';
-  const age = ms => ms == null ? '–' : ms > 9999 ? '> 10 s' : ms + ' ms';
 
   function setBar(id, from, to) {  // percent of the bar width, from < to
     $(id).style.left = from + '%';
@@ -205,23 +185,6 @@
     $('brake').textContent = d.brake + ' %';
     setBar('brakeBar', 0, d.brake);
     $('blink').textContent = cap(d.blink);
-  }
-
-  function renderLinks(l) {
-    $('links').hidden = l.udp_age_ms == null;
-    if (l.udp_age_ms == null) return;
-    $('udp').textContent = age(l.udp_age_ms);
-    $('udp').className = 'value ' + (l.udp_age_ms > UDP_TIMEOUT_MS ? 'bad' : 'ok');
-    $('route').textContent = l.route === 'off' ? 'Off' : `On (${l.route})`;
-    $('synced').textContent = l.synced ? 'Synced' : 'Lost';
-    $('synced').className = 'value ' + (l.synced ? 'ok' : 'bad');
-    $('refStep').textContent = l.synced ? `last step ${l.ref_step_us} µs` : '';
-    $('hb').replaceChildren(...l.hb_ms.map(n => {
-      const tr = el('tr');
-      const bus = ms => cell(age(ms), ms > HB_TIMEOUT_MS ? 'bad' : 'ok');
-      tr.append(el('td', '', `N${n.id} · ${n.name}`), bus(n.a), bus(n.b));
-      return tr;
-    }));
   }
 
   function showStatus(text, live, banner) {
@@ -262,8 +225,6 @@
     $('commitStat').hidden = s.commit_index == null;
     $('commit').textContent = s.commit_index ?? '–';
     $('logFill').textContent = s.log_size ? `log ${s.pi_log_length} / ${s.log_size} (${(100 * s.pi_log_length / s.log_size).toFixed(1)} %)` : '';
-    renderDriving(s.drive);
-    renderLinks(s.links);
 
     $('logsize').textContent = `${s.log_length} entries mirrored`;
     const log = s.log.map(e => {
@@ -282,7 +243,20 @@
     $('log').replaceChildren(...log);
   }
 
-  // Ask for fresh data twice a second (the Pi publishes every 200 ms); the page itself never reloads
+  // Driver inputs ten times a second (the Pi publishes every 100 ms) from the cheap
+  // /drive; the rest from /state every second. The page itself never reloads.
+  async function pollDrive() {
+    try {
+      const res = await fetch('drive', { cache: 'no-store' });
+      if (res.ok) {
+        const d = await res.json();
+        if (!d.stale) renderDriving(d.drive);
+      }
+    } catch (err) { /* poll() reports the server being unreachable */ }
+    setTimeout(pollDrive, 100);
+  }
+  pollDrive();
+
   async function poll() {
     try {
       const res = await fetch('state', { cache: 'no-store' });
@@ -291,7 +265,7 @@
     } catch (err) {
       showStatus('Offline', false, "Can't reach the server. Retrying…");
     }
-    setTimeout(poll, 500);
+    setTimeout(poll, 1000);
   }
   poll();
 </script>
