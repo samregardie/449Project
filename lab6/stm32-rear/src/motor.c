@@ -77,7 +77,7 @@ int motor_init(void)
  */
 static const bool reversed[] = {
 	[SIDE_LEFT] = false,
-	[SIDE_RIGHT] = false,
+	[SIDE_RIGHT] = true,
 };
 
 /* DIR_A mirrors the channel A direction pin (IN2, right motor) */

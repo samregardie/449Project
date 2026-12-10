@@ -19,7 +19,7 @@
 #include "motor.h"
 
 /* Linear: full throttle = 30 ticks per 10 ms (~40% of the measured max) */
-#define MAX_VELOCITY 30.0f
+#define MAX_VELOCITY 60.0f
 #define THROTTLE_DEADBAND 2	/* |throttle| below this (i.e. +/-1%) means 0 */
 
 /* PI gains: velocity error (ticks per 10 ms) -> duty. TODO (team): tune */

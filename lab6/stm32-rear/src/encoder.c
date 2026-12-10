@@ -25,8 +25,8 @@ static const struct gpio_dt_spec enc_b[] = {
 
 /* Set true for a side that counts down when the car rolls forward */
 static const bool reversed[] = {
-	[SIDE_LEFT] = true,
-	[SIDE_RIGHT] = false,
+	[SIDE_LEFT] = false,
+	[SIDE_RIGHT] = true,
 };
 
 /*
