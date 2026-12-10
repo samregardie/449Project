@@ -110,9 +110,26 @@
 
 		/* No RELAY_TX on Z3, and Lab 5's SYNC, LEADER, REF_RX and PPS have no pin on the PCB */
 
-		/* Motor period (20 kHz) is a placeholder */
+		/* Motor period (20 kHz) is a placeholder; buzzer_tone() sets the buzzer's */
 		pwms = <&pwm3 1 PWM_USEC(50) PWM_POLARITY_NORMAL>,
-		       <&pwm3 2 PWM_USEC(50) PWM_POLARITY_NORMAL>;
-		pwm-names = "motor_right", "motor_left";
+		       <&pwm3 2 PWM_USEC(50) PWM_POLARITY_NORMAL>,
+		       <&pwm2 3 PWM_USEC(250) PWM_POLARITY_NORMAL>;
+		pwm-names = "motor_right", "motor_left", "buzzer";
 	};
+};
+
+/* WS2812B chain: 7 LEDs on this board (rest of the setup in pcb.dtsi) */
+&led_strip {
+	chain-length = <7>;
+};
+
+/* Buzzer LS2 on PB10 = TIM2 CH3 (PA5 is SPI1, so only this pin) */
+&timers2 {
+	status = "okay";
+};
+
+&pwm2 {
+	status = "okay";
+	pinctrl-0 = <&tim2_ch3_pb10>;
+	pinctrl-names = "default";
 };

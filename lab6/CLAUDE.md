@@ -11,7 +11,7 @@ Lab 6 (spec not in the repo yet: add it to `../docs/handouts/` and read it befor
 - No pin on the PCB for Lab 5's SYNC, LEADER, REF_RX, PPS (both STM32s) or N3's RELAY_TX: they are optional (`GPIO_DT_SPEC_GET_OR`, skipped when absent) in `globaltime.c` and `relay.c`. Their state is still printed.
 - N3's test button is PB14 (the overlay moves `sw0`). FL/FR follow the schematic net names (FL = PA6 = D12, FR = PB9 = D11, checked on the board); the D11/D12 values FL_BLINKER/FR_BLINKER are swapped in the schematic.
 - Pi: LEADER/SYNC/PPS pins removed (GPIO16/23 not routed, GPIO20 is now the J17 strip data line); the once-a-second PPS print stays. S5 on GPIO0 is a second self-test button: a pigpio alert (`on_test_button()`, debounced by ignoring a falling edge less than 20 ms after any edge) calls the same `test_press_locked()` as the wheel button.
-- New hardware not used yet: current sensors (ADC), battery sense, buzzers, WS2812B chains (PB15), Pi strip connectors J16/J17.
+- Buzzers and WS2812B chains have drivers (`stm32-common` `buzzer.c`: `buzzer_tone(hz)`, 0 = off; `leds.c`: `leds_fill(r, g, b)`, or `leds_set()` per LED then `leds_show()`), initialised off, not used by any feature yet. Still unused: current sensors (ADC), battery sense, Pi strip connectors J16/J17.
 - Flash through the SWD header (J3 for Z2, J2 for Z3), e.g. with a Nucleo's ST-Link (CN2 jumpers off); console on J6/J4 with a USB-serial adapter.
 
 The rest of this file is the Lab 5 notes, which still describe the code. Where they name Nucleo pins (D3, A0, PA15 LEADER...), `pins.md` wins.

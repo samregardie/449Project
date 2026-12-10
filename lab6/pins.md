@@ -16,7 +16,7 @@ Z1 = Pi (N1), Z2 = front STM32 U7 (N2), Z3 = rear STM32 U3 (N3).
 | SWD | PA13 SWDIO, PA14 SWCLK, NRST, PB3 SWO | Header J3 (Z2), J2 (Z3) |
 | SPI1 (both MCP2515s) | PA5 SCK, PB4 MISO, PB5 MOSI | MCP2515 crystals are 16 MHz |
 | Battery sense | PC2 | ADC, not used yet |
-| WS2812B chain | PB15 | Through a 2N7002 level shifter (or JP7/JP8 bypass); not used yet |
+| WS2812B chain | PB15 | SPI2 MOSI only (`leds.c`, `pcb.dtsi`); 6 LEDs on Z2 (D2-D7), 7 on Z3 (D8, D21-D27). Through a 2N7002 level shifter (or JP7/JP8 bypass) |
 
 ## Front, Z2 / N2
 
@@ -34,7 +34,7 @@ Z1 = Pi (N1), Z2 = front STM32 U7 (N2), Z3 = rear STM32 U3 (N3).
 | CAN A CS / INT | PB6 / PB10 | same |
 | CAN B CS / INT | PC7 / PA8 | same |
 | Test button | PC13 | PC13 (S4, pulled up, press = low) |
-| Buzzer | - | PA15 (LS1), not used yet |
+| Buzzer | - | PA15 (LS1), TIM2 CH1 (`buzzer.c`) |
 | SYNC / LEADER / REF_RX / PPS | PD2 / PA15 / PB7 / PC3 | none: optional in `globaltime.c` |
 
 EXTI lines in use: CAN 10, 8; button 13.
@@ -64,7 +64,7 @@ EXTI lines in use: CAN 10, 8; button 13.
 | CAN B CS / INT | PC7 / PA8 | PB6 / PB7 |
 | RELAY_TX | PC2 | none (PC2 is battery sense): optional in `relay.c` |
 | Test button | PC13 | PB14 (S1, pulled up, press = low): `sw0` moved in the overlay |
-| Buzzer | - | PB10 (LS2), not used yet |
+| Buzzer | - | PB10 (LS2), TIM2 CH3 (`buzzer.c`) |
 | SYNC / LEADER / REF_RX / PPS | PD2 / PA15 / PB7 / PC3 | none: optional in `globaltime.c` |
 
 EXTI lines in use: CAN 12, 7; encoders 0, 1, 8, 9; button 14.

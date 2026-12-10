@@ -4,11 +4,13 @@
 #include <zephyr/sys/printk.h>
 
 #include "blinker.h"
+#include "buzzer.h"
 #include "canbus.h"
 #include "ctrl.h"
 #include "drive.h"
 #include "errorstate.h"
 #include "globaltime.h"
+#include "leds.h"
 #include "raft.h"
 #include "relay.h"
 
@@ -41,6 +43,14 @@ int main(void)
 	    canbus_on(CAN_ID_CTRL, on_ctrl) != 0 || canbus_init() != 0) {
 		printk("init failed\n");
 		return 1;
+	}
+
+	/* Not needed to drive safely, so a failure here doesn't stop the node */
+	if (buzzer_init() != 0) {
+		printk("buzzer init failed\n");
+	}
+	if (leds_init() != 0) {
+		printk("LED init failed\n");
 	}
 
 	return 0;
