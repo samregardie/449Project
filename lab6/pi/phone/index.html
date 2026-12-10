@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<title>Car</title>
+<style>
+  * { box-sizing: border-box; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  html, body { margin: 0; height: 100%; background: #111; color: #eee; overflow: hidden;
+               font: 600 16px -apple-system, system-ui, sans-serif; touch-action: none; }
+  body { display: grid; gap: 12px; padding: max(12px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right))
+         max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+         grid-template: "top top" auto "steer drive" 1fr / 3fr 2fr; }
+  @media (orientation: portrait) {
+    body { grid-template: "top" auto "drive" 1fr "steer" auto / 1fr; }
+  }
+
+  .top { grid-area: top; display: flex; align-items: center; gap: 12px; }
+  .signal { width: 72px; height: 52px; font-size: 26px; border-radius: 12px; border: 0;
+            background: #2a2a2a; color: #f5a623; }
+  .signal.flash { background: #f5a623; color: #111; }
+  .speed { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+  .speed input { width: 100%; height: 32px; }
+  #status { width: 14px; height: 14px; border-radius: 50%; background: #c33; flex: none; }
+  #status.ok { background: #3c3; }
+  #ping { width: 56px; text-align: right; font-size: 13px; color: #999; flex: none; }
+  #ping.slow { color: #f5a623; }
+
+  .steer { grid-area: steer; position: relative; border-radius: 16px; background: #1e1e1e; min-height: 120px; }
+  .steer .center { position: absolute; left: 50%; top: 15%; bottom: 15%; width: 2px; background: #444; }
+  #knob { position: absolute; top: 50%; left: 50%; width: 84px; height: 84px; margin: -42px 0 0 -42px;
+          border-radius: 50%; background: #3b82f6; display: grid; place-items: center; font-size: 13px; }
+
+  .drive { grid-area: drive; display: grid; gap: 12px; grid-template-rows: 1fr 1fr; }
+  .drive button { border: 0; border-radius: 16px; font-size: 24px; color: #fff; }
+  #forward { background: #1f7a3a; }
+  #reverse { background: #7a1f1f; }
+  .drive button.held { filter: brightness(1.6); }
+</style>
+</head>
+<body>
+  <div class="top">
+    <button class="signal" id="left">◀</button>
+    <div class="speed">
+      <span>Speed <span id="speedText"></span>%</span>
+      <input id="speed" type="range" min="10" max="100" step="5" value="40">
+    </div>
+    <span id="ping" title="time for one update to reach the Pi and back"></span>
+    <div id="status" title="red = not reaching the Pi"></div>
+    <button class="signal" id="right">▶</button>
+  </div>
+
+  <div class="steer" id="steer"><div class="center"></div><div id="knob">STEER</div></div>
+
+  <div class="drive">
+    <button id="forward">▲ Forward</button>
+    <button id="reverse">▼ Reverse</button>
+  </div>
+
+<script>
+// Sent to the Pi every 50 ms; the Pi stops the car if these stop arriving.
+const SEND_MS = 50;
+const SIGNAL_PRESS_MS = 150;  // a tap is a short paddle press: starts or cancels that signal
+
+const controls = { steer: 0, speed: 40, drive: "stop", left: false, right: false };
+
+// Run fn(true) on press and fn(false) on release, for one finger on el
+function onHold(el, fn) {
+  let finger = null;
+  el.addEventListener("pointerdown", e => {
+    finger = e.pointerId;
+    fn(true, e);
+    try { el.setPointerCapture(e.pointerId); } catch {}  // keep the finger even if it slides off
+  });
+  el.addEventListener("pointermove", e => { if (e.pointerId === finger) fn(true, e); });
+  for (const ev of ["pointerup", "pointercancel", "lostpointercapture"]) {
+    el.addEventListener(ev, e => { if (e.pointerId === finger) { finger = null; fn(false, e); } });
+  }
+}
+
+// Forward / Reverse: drive while held
+for (const dir of ["forward", "reverse"]) {
+  const btn = document.getElementById(dir);
+  onHold(btn, held => {
+    if (held) controls.drive = dir;
+    else if (controls.drive === dir) controls.drive = "stop";
+    btn.classList.toggle("held", held);
+  });
+}
+
+// Steering: drag left/right, springs back to center on release
+const steer = document.getElementById("steer"), knob = document.getElementById("knob");
+onHold(steer, (held, e) => {
+  if (held) {
+    const r = steer.getBoundingClientRect();
+    const x = (e.clientX - r.left) / r.width * 2 - 1;  // -1 .. 1
+    controls.steer = Math.round(Math.max(-1, Math.min(1, x)) * 100);
+  } else {
+    controls.steer = 0;
+  }
+  knob.style.left = (50 + controls.steer / 2) + "%";
+});
+
+// Turn signals
+for (const side of ["left", "right"]) {
+  const btn = document.getElementById(side);
+  btn.addEventListener("pointerdown", () => {
+    controls[side] = true;
+    btn.classList.add("flash");
+    setTimeout(() => { controls[side] = false; btn.classList.remove("flash"); }, SIGNAL_PRESS_MS);
+  });
+}
+
+// Speed
+const speed = document.getElementById("speed"), speedText = document.getElementById("speedText");
+function setSpeed() { controls.speed = Number(speed.value); speedText.textContent = speed.value; }
+speed.addEventListener("input", setSpeed);
+setSpeed();
+
+// Let go of everything if the page is hidden (app switch, lock)
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) { controls.drive = "stop"; controls.steer = 0; knob.style.left = "50%"; }
+});
+
+// Send loop
+// The ping turns orange when an update takes long enough to make driving uneven
+const SLOW_MS = 150;
+const status = document.getElementById("status"), ping = document.getElementById("ping");
+let sending = false;
+setInterval(async () => {
+  if (sending) return;  // never pile up requests on a slow link
+  sending = true;
+  const start = performance.now();
+  try {
+    const r = await fetch("/state", { method: "POST", body: JSON.stringify(controls),
+                                      headers: { "Content-Type": "application/json" } });
+    const ms = Math.round(performance.now() - start);
+    status.classList.toggle("ok", r.ok);
+    ping.textContent = ms + " ms";
+    ping.classList.toggle("slow", ms > SLOW_MS);
+  } catch {
+    status.classList.remove("ok");
+    ping.textContent = "";
+  }
+  sending = false;
+}, SEND_MS);
+</script>
+</body>
+</html>

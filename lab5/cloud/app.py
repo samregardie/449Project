@@ -1,7 +1,8 @@
 """Vehicle mirror: one password-protected page showing what the Pi published to Redis.
 
 `/` serves page.html once; the page then asks `/state` for fresh data every second
-and updates itself in place, so nothing reloads.
+and `/drive` (the driver inputs only, one cheap read) ten times a second, and
+updates itself in place, so nothing reloads.
 """
 import os
 import re
@@ -71,9 +72,34 @@ def relays(nodes):
     return result
 
 
+def field(hb, name, kind=int):
+    """A field of a heartbeat, or None if the Pi doesn't send it (the lab5
+    publisher sends only wall_ms, global_us, leader, network and errors)"""
+    value = hb.get(name)
+    return None if value in (None, "") else kind(value)
+
+
+def drive(hb):
+    """Driver inputs from the Pi's last wheel/phone packet; source None = old publisher"""
+    return {
+        "source": field(hb, "source", str),
+        "steer": field(hb, "steer"),
+        "throttle": field(hb, "throttle"),
+        "brake": field(hb, "brake"),
+        "reverse": field(hb, "reverse") == 1,
+        "blink": field(hb, "blink", str),
+    }
+
+
 @app.get("/", response_class=HTMLResponse)
 def page():
     return PAGE
+
+
+@app.get("/drive")
+def drive_now():
+    hb = r.hgetall("vehicle:heartbeat")  # {} once expired: the Pi went quiet
+    return {"stale": not hb, "drive": drive(hb)}
 
 
 @app.get("/state")
@@ -98,7 +124,10 @@ def state():
         # Why the vehicle is in the error state, from the Pi's live view: ["N3 self-test", ...]
         "errors": [e for e in last_heartbeat.get("errors", "").split(", ") if e],
         "leader": int(last_heartbeat.get("leader", 0)),  # 0 = unknown
-        "term": int(entries[0]["term"]) if entries else None,
+        "term": field(last_heartbeat, "term") or (int(entries[0]["term"]) if entries else None),
+        "commit_index": field(last_heartbeat, "commit_index"),
+        "pi_log_length": field(last_heartbeat, "log_length"),  # the Pi's own log, mirrored or not
+        "log_size": field(last_heartbeat, "log_size"),
         "global_us": int(last_heartbeat["global_us"]) if last_heartbeat else None,
         "held_events": held,
         "log_length": r.xlen("vehicle:log"),

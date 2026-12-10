@@ -8,6 +8,8 @@
  * Console stays USART2 on PA2/PA3 (header J4 on Z3, J6 on Z2).
  */
 
+#include <zephyr/dt-bindings/led/led.h>
+
 /* 16 MHz crystal / 16 = 1 MHz into the PLL, same 84 MHz as before */
 &clk_hse {
 	/delete-property/ hse-bypass;
@@ -40,11 +42,7 @@
 	status = "disabled";
 };
 
-&spi2 {		/* PB12-PB15: blinker, test button, WS2812 */
-	status = "disabled";
-};
-
-&pwm2 {		/* PA5: SPI1 SCK (it drove LD2 on the Nucleo) */
+&pwm2 {		/* PA5: SPI1 SCK (it drove LD2 on the Nucleo). Each overlay re-enables it for its buzzer */
 	status = "disabled";
 };
 
@@ -57,6 +55,29 @@
 	status = "okay";
 	pinctrl-0 = <&spi1_sck_pa5 &spi1_miso_pb4 &spi1_mosi_pb5>;
 	pinctrl-names = "default";
+};
+
+/*
+ * WS2812B chain on PB15, driven by SPI2 MOSI only (PB13/PB14 stay GPIOs).
+ * APB1 42 MHz / 8 = 5.25 MHz, 190 ns per SPI bit, 8 SPI bits per LED bit:
+ * 0 = 2 bits high (381 ns), 1 = 4 bits high (762 ns), period 1.52 us.
+ * Each overlay sets chain-length. The properties follow Zephyr's ws2812-spi
+ * binding, but leds.c does the sending (see why there), not that driver.
+ */
+&spi2 {
+	status = "okay";
+	pinctrl-0 = <&spi2_mosi_pb15>;
+	pinctrl-names = "default";
+
+	led_strip: ws2812@0 {
+		compatible = "worldsemi,ws2812-spi";
+		reg = <0>;
+		spi-max-frequency = <5250000>;
+		spi-zero-frame = <0xC0>;
+		spi-one-frame = <0xF0>;
+		reset-delay = <280>;		/* WS2812B-V5 latch: 280 us low */
+		color-mapping = <LED_COLOR_ID_GREEN LED_COLOR_ID_RED LED_COLOR_ID_BLUE>;
+	};
 };
 
 &iwdg {

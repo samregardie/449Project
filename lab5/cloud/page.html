@@ -56,6 +56,9 @@
   .value { font-size: 22px; font-weight: 600; margin-top: 2px; font-variant-numeric: tabular-nums; }
   .value.ok { color: var(--ok); } .value.bad { color: var(--bad); }
   .empty { color: var(--muted); }
+  .bar { position: relative; height: 6px; margin-top: 8px; border-radius: 3px; background: var(--off-bg); overflow: hidden; }
+  .bar .fill { position: absolute; top: 0; bottom: 0; background: var(--accent); }
+  .bar.center::after { content: ""; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--muted); }
 </style>
 </head>
 <body>
@@ -68,6 +71,19 @@
   <div id="banner" class="banner" hidden></div>
 
   <div id="current">
+    <div id="driving" hidden>
+      <h2>Driving <span id="source" class="muted"></span></h2>
+      <div class="stats">
+        <div class="stat"><div class="muted">Steering</div><div id="steer" class="value">–</div>
+          <div class="bar center"><div id="steerBar" class="fill"></div></div></div>
+        <div class="stat"><div class="muted">Throttle <span id="reverse"></span></div><div id="throttle" class="value">–</div>
+          <div class="bar"><div id="throttleBar" class="fill"></div></div></div>
+        <div class="stat"><div class="muted">Brake</div><div id="brake" class="value">–</div>
+          <div class="bar"><div id="brakeBar" class="fill"></div></div></div>
+        <div class="stat"><div class="muted">Blinkers</div><div id="blink" class="value">–</div></div>
+      </div>
+    </div>
+
     <h2>Network</h2>
     <div class="box">
       <table class="net">
@@ -84,6 +100,8 @@
       <div class="stat"><div class="muted">Error state</div><div id="error" class="value">–</div><div id="reasons" class="muted"></div></div>
       <div class="stat"><div class="muted">Held events</div><div id="held" class="value">–</div></div>
       <div class="stat"><div class="muted">Global time</div><div id="global" class="value">–</div></div>
+      <div class="stat" id="commitStat" hidden><div class="muted">Commit index</div><div id="commit" class="value">–</div>
+        <div id="logFill" class="muted"></div></div>
     </div>
   </div>
 
@@ -148,6 +166,27 @@
     return [lines.join(' · '), relays.some(r => !r.via.length) ? 'bad' : ''];
   }
 
+  const cap = s => s ? s[0].toUpperCase() + s.slice(1) : '–';
+
+  function setBar(id, from, to) {  // percent of the bar width, from < to
+    $(id).style.left = from + '%';
+    $(id).style.width = (to - from) + '%';
+  }
+
+  function renderDriving(d) {
+    $('driving').hidden = d.source == null;  // older publisher: no inputs
+    if (d.source == null) return;
+    $('source').textContent = d.source === 'none' ? 'no controller' : 'from the ' + d.source;
+    $('steer').textContent = d.steer === 0 ? 'Center' : `${Math.abs(d.steer)} % ${d.steer < 0 ? 'left' : 'right'}`;
+    setBar('steerBar', Math.min(50, 50 + d.steer / 2), Math.max(50, 50 + d.steer / 2));
+    $('throttle').textContent = d.throttle + ' %';
+    setBar('throttleBar', 0, d.throttle);
+    $('reverse').replaceChildren(d.reverse ? el('span', 'tag warn', 'reverse') : '');
+    $('brake').textContent = d.brake + ' %';
+    setBar('brakeBar', 0, d.brake);
+    $('blink').textContent = cap(d.blink);
+  }
+
   function showStatus(text, live, banner) {
     $('status').textContent = text;
     $('status').className = 'pill ' + (live ? 'live' : 'stale');
@@ -183,6 +222,9 @@
     $('reasons').textContent = s.errors.join(', ');
     $('held').textContent = s.held_events;
     $('global').textContent = clock(s.global_us);
+    $('commitStat').hidden = s.commit_index == null;
+    $('commit').textContent = s.commit_index ?? '–';
+    $('logFill').textContent = s.log_size ? `log ${s.pi_log_length} / ${s.log_size} (${(100 * s.pi_log_length / s.log_size).toFixed(1)} %)` : '';
 
     $('logsize').textContent = `${s.log_length} entries mirrored`;
     const log = s.log.map(e => {
@@ -201,7 +243,20 @@
     $('log').replaceChildren(...log);
   }
 
-  // Ask for fresh data every second; the page itself never reloads
+  // Driver inputs ten times a second (the Pi publishes every 100 ms) from the cheap
+  // /drive; the rest from /state every second. The page itself never reloads.
+  async function pollDrive() {
+    try {
+      const res = await fetch('drive', { cache: 'no-store' });
+      if (res.ok) {
+        const d = await res.json();
+        if (!d.stale) renderDriving(d.drive);
+      }
+    } catch (err) { /* poll() reports the server being unreachable */ }
+    setTimeout(pollDrive, 100);
+  }
+  pollDrive();
+
   async function poll() {
     try {
       const res = await fetch('state', { cache: 'no-store' });

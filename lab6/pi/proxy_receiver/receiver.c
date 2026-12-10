@@ -33,14 +33,14 @@
 #include "publisher.h"   // cloud mirror (extra credit)
 
 /** Configure this **/
-//#define LOCAL_HOST "172.26.166.54" // IP of local interface
+// Wheel UDP in on every interface: the laptop's link and the phone remote
+// (lab6/pi/phone, which sends from this Pi to 127.0.0.1)
 #define R_PORT 8000
 
-//#define REMOTE_HOST "172.26.34.95"
+#define REMOTE_HOST "172.26.34.95"
 #define S_PORT 8001
 
-#define LOCAL_HOST "192.168.50.1"
-#define REMOTE_HOST "192.168.50.2"
+//#define REMOTE_HOST "192.168.50.2"
 
 /** **/
 
@@ -77,6 +77,8 @@ static uint8_t zone_reason[2]; // last FAULT reason (FAULT_*) while its HB fault
 static uint8_t zone_buses[2]; // HB byte 2: bit0 = it hears someone on A, bit1 = on B
 static bool test_fault;
 static int blink_req; // from the paddles
+static int last_steer, last_throttle, last_brake; // last wheel/phone packet, for the cloud mirror
+static bool last_reverse, last_from_phone;         // phone = sent from this Pi (lab6/pi/phone)
 
 static atomic_bool inject_bad;
 
@@ -354,6 +356,32 @@ static int route_locked(int64_t now)
   return split(now) ? 2 : 0;
 }
 
+// Everything the cloud mirror shows, from tick(). blink is what this tick sent.
+static void publish_status(int64_t now, const struct node_seen seen[RAFT_N + 1], int blink)
+{
+  static const char *const blink_names[] = { [BLINK_OFF] = "off", [BLINK_LEFT] = "left",
+                                             [BLINK_RIGHT] = "right", [BLINK_HAZARD] = "hazard" };
+  struct pub_status s = { .blink = blink_names[blink], .log_size = RAFT_LOG_SIZE };
+
+  pthread_mutex_lock(&lock);
+  struct network n = get_network();
+  error_reasons_locked(now, seen, s.errors, sizeof(s.errors));
+  s.leader = raftnode_leader();
+  s.source = now - last_udp_ms > UDP_TIMEOUT_MS ? "none" : last_from_phone ? "phone" : "wheel";
+  s.steer = last_steer;
+  s.throttle = last_throttle;
+  s.brake = last_brake;
+  s.reverse = last_reverse;
+  s.term = raftnode_term();
+  s.commit_index = log_commit_index();
+  s.log_length = log_last_index();
+  pthread_mutex_unlock(&lock);
+
+  network_format(&n, s.network, sizeof(s.network));
+  s.global_us = global_gettime();
+  publisher_status(&s);
+}
+
 // Every 20 ms: REF and APPEND (while leader), HB_TX, HB_MON, FAULT, BLINK_TX.
 // Only this thread sends these IDs.
 static void *tick(void *arg)
@@ -450,17 +478,10 @@ static void *tick(void *arg)
       send_both(CAN_ID_BLINK, b);
     }
 
-    // Cloud mirror heartbeat contents, once a second (the publisher thread sends it)
-    if (++status_ticks == 1000 / TICK_MS) {
+    // Cloud mirror heartbeat contents (the publisher thread sends it)
+    if (++status_ticks == PUB_STATUS_MS / TICK_MS) {
       status_ticks = 0;
-      char net[96], errors[96];
-      pthread_mutex_lock(&lock);
-      struct network n = get_network();
-      int leader = raftnode_leader();
-      error_reasons_locked(now, seen, errors, sizeof(errors));
-      pthread_mutex_unlock(&lock);
-      network_format(&n, net, sizeof(net));
-      publisher_status(global_gettime(), leader, net, errors);
+      publish_status(now, seen, blink);
     }
 
     // Last, after every frame of this tick is out
@@ -638,7 +659,7 @@ int main()
 
   int sockfd = socket(AF_INET, SOCK_DGRAM, 0);
   struct sockaddr_in servaddr = { .sin_family = AF_INET, .sin_port = htons(R_PORT) };
-  servaddr.sin_addr.s_addr = inet_addr(LOCAL_HOST);
+  servaddr.sin_addr.s_addr = htonl(INADDR_ANY);
   if (bind(sockfd, (struct sockaddr *)&servaddr, sizeof(servaddr)) < 0)
     fail("udp");
 
@@ -678,7 +699,9 @@ int main()
   bool prev_left = false, prev_right = false, prev_test = false, turned = false;
 
   while (!quit) {
-    if (recv(sockfd, buf, sizeof(buf), 0) <= 4)
+    struct sockaddr_in from;
+    socklen_t from_len = sizeof(from);
+    if (recvfrom(sockfd, buf, sizeof(buf), 0, (struct sockaddr *)&from, &from_len) <= 4)
       continue;
     toggle(UDP_RX_GPIO);
     memcpy(&state, buf + 4, sizeof(state));
@@ -687,10 +710,16 @@ int main()
     int8_t throttle = state.lY / SCALE;
     int8_t brake = state.lRz / SCALE;
     bool left = state.rgbButtons[5], right = state.rgbButtons[4], test = state.rgbButtons[1];
+    bool reverse = state.rgbButtons[0];
     int64_t now = now_ms();
 
     pthread_mutex_lock(&lock);
     last_udp_ms = now;
+    last_steer = steer;
+    last_throttle = throttle;
+    last_brake = brake;
+    last_reverse = reverse;
+    last_from_phone = from.sin_addr.s_addr == htonl(INADDR_LOOPBACK);
 
     if (test && !prev_test)
       test_press_locked(now);
@@ -715,7 +744,8 @@ int main()
 
     int16_t s = atomic_exchange(&inject_bad, false) ? 1000 : steer;
     uint8_t d[8] = { seq_ctrl++ & CAN_SEQ_MASK, s & 0xFF, (uint16_t)s >> 8, throttle, brake,
-                     left | right << 1 | test << 2 };
+                     (left ? CTRL_BTN_LEFT : 0) | (right ? CTRL_BTN_RIGHT : 0) |
+                     (test ? CTRL_BTN_TEST : 0) | (reverse ? CTRL_BTN_REVERSE : 0) };
     d[6] = crc8(d, 6);
     send_both(CAN_ID_CTRL, d);
     toggle(CMD_TX_GPIO);

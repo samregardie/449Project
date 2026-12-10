@@ -9,6 +9,7 @@
  * from forward: both hold DIR low.)
  */
 
+#include <math.h>
 #include <stdlib.h>
 
 #include <zephyr/kernel.h>
@@ -18,9 +19,11 @@
 #include "encoder.h"
 #include "motor.h"
 
-/* Linear: full throttle = 30 ticks per 10 ms (~40% of the measured max) */
-#define MAX_VELOCITY 30.0f
+/* Linear: full throttle = 70 ticks per 10 ms, just under the measured max (~71,
+ * encoder.h). Little headroom: near full throttle the PI runs at full duty */
+#define MAX_VELOCITY 70.0f
 #define THROTTLE_DEADBAND 2	/* |throttle| below this (i.e. +/-1%) means 0 */
+#define STOPPED_VELOCITY 3.0f	/* slower than this counts as stopped */
 
 /* PI gains: velocity error (ticks per 10 ms) -> duty. TODO (team): tune */
 #define KP 20.0f
@@ -94,6 +97,12 @@ static void control_loop(void *p1, void *p2, void *p3)
 		} else {
 			float velocity = (encoder_velocity(SIDE_LEFT) +
 					  encoder_velocity(SIDE_RIGHT)) / 2.0f;
+
+			/* Change direction only once (nearly) stopped; until then, act as if off the gas */
+			if (fabsf(velocity) > STOPPED_VELOCITY && (t > 0) != (velocity > 0)) {
+				t = 0;
+			}
+
 			int32_t duty = pi_update(throttle_to_target(t), velocity);
 
 			motor_set(SIDE_LEFT, duty);
