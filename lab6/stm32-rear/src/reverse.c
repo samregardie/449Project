@@ -2,15 +2,13 @@
 #include <zephyr/sys/atomic.h>
 
 #include "buzzer.h"
-#include "leds.h"
 #include "reverse.h"
 
-/* Settings: change these to tune the reverse lights and beeper */
+/* Settings: change these to tune the reverse beeper */
 #define BEEP_ON_MS 400
 #define BEEP_OFF_MS 600
 #define BEEP_HZ BUZZER_LOUDEST_HZ
 #define BEEP_VOLUME_PCT 100
-#define REVERSE_COLOR ((struct led_rgb){ .r = 128, .g = 128, .b = 128 })	/* white */
 
 #define TICK_MS 20	/* how often the thread checks; beep timing is within this */
 
@@ -27,7 +25,7 @@ void reverse_set_error(bool on)
 	atomic_set(&error, on);
 }
 
-/* Low priority: lights and sound only, never ahead of the drive or CAN */
+/* Low priority: sound only, never ahead of the drive or CAN */
 static void reverse_loop(void *p1, void *p2, void *p3)
 {
 	bool was_reversing = false;
@@ -39,7 +37,6 @@ static void reverse_loop(void *p1, void *p2, void *p3)
 		int64_t now_ms = k_uptime_get();
 
 		if (reversing != was_reversing) {
-			leds_fill(reversing ? REVERSE_COLOR : LEDS_NORMAL);
 			start_ms = now_ms;	/* so the first beep starts right away */
 			was_reversing = reversing;
 		}

@@ -10,7 +10,6 @@
 #include "drive.h"
 #include "errorstate.h"
 #include "globaltime.h"
-#include "leds.h"
 #include "raft.h"
 #include "relay.h"
 #include "reverse.h"
@@ -39,7 +38,7 @@ static void on_ctrl(const struct can_frame *f)
 	drive_command(throttle, c.brake > BRAKE_THRESHOLD);
 }
 
-/* The error state stops the drive and the reverse lights/beeper */
+/* The error state stops the drive and the reverse beeper */
 static void on_error_change(bool error)
 {
 	drive_set_error(error);
@@ -59,9 +58,6 @@ int main(void)
 	/* Not needed to drive safely, so a failure here doesn't stop the node */
 	if (buzzer_init() != 0) {
 		printk("buzzer init failed\n");
-	}
-	if (leds_init() != 0) {
-		printk("LED init failed\n");
 	}
 
 	return 0;

@@ -61,9 +61,8 @@
  * WS2812B chain on PB15, driven by SPI2 MOSI only (PB13/PB14 stay GPIOs).
  * APB1 42 MHz / 8 = 5.25 MHz, 190 ns per SPI bit, 8 SPI bits per LED bit:
  * 0 = 2 bits high (381 ns), 1 = 4 bits high (762 ns), period 1.52 us.
- * Each overlay sets chain-length.
- * The level shifter's R99/R101 pull PB15 up: check on a scope that the line
- * stays low between updates (the SPI driver turns SPI2 off after each one).
+ * Each overlay sets chain-length. The properties follow Zephyr's ws2812-spi
+ * binding, but leds.c does the sending (see why there), not that driver.
  */
 &spi2 {
 	status = "okay";

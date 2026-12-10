@@ -9,7 +9,6 @@
 #include "ctrl.h"
 #include "errorstate.h"
 #include "globaltime.h"
-#include "leds.h"
 #include "raft.h"
 #include "relay.h"
 #include "servo.h"
@@ -46,9 +45,6 @@ int main(void)
 	/* Not needed to drive safely, so a failure here doesn't stop the node */
 	if (buzzer_init() != 0) {
 		printk("buzzer init failed\n");
-	}
-	if (leds_init() != 0) {
-		printk("LED init failed\n");
 	}
 
 	/* FORCE_TX: a dummy counter every 50 ms, at main's priority (the lowest) */

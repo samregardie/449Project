@@ -4,9 +4,9 @@
 #include <stdbool.h>
 
 /*
- * Reverse lights and beeper (N3): while reverse is selected (A held) and we
- * are not in the error state, the rear LEDs are white and the buzzer beeps.
- * Otherwise the LEDs are LEDS_NORMAL and the buzzer is off.
+ * Reverse beeper (N3): while reverse is selected (A held) and we are not in
+ * the error state, the buzzer beeps; otherwise it is off.
+ * (The LEDs are not driven for now: see leds.c and lab6/CLAUDE.md.)
  * Both setters are safe from any thread or ISR.
  */
 
