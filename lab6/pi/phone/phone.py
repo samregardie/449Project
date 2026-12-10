@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
 Phone remote for the car. Serves index.html and forwards the phone's controls
-to receiver.c as the same UDP packets the wheel laptop sends (port 8000), so
-receiver.c needs no changes. Python standard library only.
+to receiver.c as the same UDP packets the wheel laptop sends (port 8000).
+Python standard library only.
 
 If the phone goes quiet (page closed, phone locked, Wi-Fi gone) we stop
 sending, and receiver.c's wheel-link timeout puts the car in the error state.
@@ -24,6 +24,10 @@ RECEIVER = ("127.0.0.1", 8000)  # receiver.c R_PORT
 SEND_MS = 20                    # how often we send to receiver.c
 PHONE_TIMEOUT_MS = 300          # stop sending if the phone is quiet this long
 
+# Throttle ramp, so pressing or releasing a drive button doesn't jerk the car
+ACCEL_MS = 600                  # 0 -> 100 % when speeding up
+DECEL_MS = 200                  # 100 -> 0 % when slowing, stopping or reversing
+
 SCALE = 328                     # receiver.c SCALE: axis value / 328 = -100..100
 BTN_REVERSE, BTN_RIGHT, BTN_LEFT = 0, 4, 5  # wheel buttons (button_map.txt)
 
@@ -42,19 +46,32 @@ def clamp(value, low, high):
     return max(low, min(high, int(value)))
 
 
-def to_packet(counter, c):
+def target_throttle(c):
+    """-100..100: negative is reverse"""
+    direction = {"forward": 1, "reverse": -1}.get(c["drive"], 0)
+    return direction * c["speed"]
+
+
+def ramp(throttle, target):
+    """One SEND_MS step of throttle toward target"""
+    speeding_up = abs(target) > abs(throttle) and target * throttle >= 0
+    step = 100 * SEND_MS / (ACCEL_MS if speeding_up else DECEL_MS)
+    return throttle + max(-step, min(step, target - throttle))
+
+
+def to_packet(counter, c, throttle):
     """The phone's controls as a wheel packet for receiver.c"""
     buttons = bytearray(128)
-    buttons[BTN_REVERSE] = c["drive"] == "reverse"
+    buttons[BTN_REVERSE] = throttle < 0
     buttons[BTN_LEFT] = c["left"]
     buttons[BTN_RIGHT] = c["right"]
 
     steer = c["steer"] * SCALE
-    throttle = c["speed"] * SCALE if c["drive"] != "stop" else 0
+    pedal = round(abs(throttle)) * SCALE
     brake = 0
 
     return PACKET.pack(counter,
-                       steer, throttle, 0, 0, 0, brake,
+                       steer, pedal, 0, 0, 0, brake,
                        0, 0,
                        0, 0, 0, 0,
                        bytes(buttons),
@@ -64,23 +81,39 @@ def to_packet(counter, c):
 def sender():
     sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
     counter = 0
+    throttle = 0.0
+    was_fresh = False
     while True:
         with lock:
             fresh = time.monotonic() - last_heard < PHONE_TIMEOUT_MS / 1000
             c = dict(controls)
+
+        if fresh != was_fresh:
+            print("phone connected: sending" if fresh else
+                  f"phone quiet for {PHONE_TIMEOUT_MS} ms: stopped sending (car fails safe)", flush=True)
+            was_fresh = fresh
+
         if fresh:
-            sock.sendto(to_packet(counter, c), RECEIVER)
+            throttle = ramp(throttle, target_throttle(c))
+            sock.sendto(to_packet(counter, c, throttle), RECEIVER)
             counter += 1
+        else:
+            throttle = 0.0
         time.sleep(SEND_MS / 1000)
 
 
 class Handler(BaseHTTPRequestHandler):
+    protocol_version = "HTTP/1.1"    # keep the connection open between updates
+    disable_nagle_algorithm = True   # send small replies right away
+
     def do_GET(self):
+        page = PAGE.read_bytes()
         self.send_response(200)
         self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(page)))
         self.send_header("Cache-Control", "no-store")
         self.end_headers()
-        self.wfile.write(PAGE.read_bytes())
+        self.wfile.write(page)
 
     def do_POST(self):
         global last_heard
@@ -95,6 +128,7 @@ class Handler(BaseHTTPRequestHandler):
             }
         except (KeyError, TypeError, ValueError):
             self.send_response(400)
+            self.send_header("Content-Length", "0")
             self.end_headers()
             return
 
@@ -110,5 +144,5 @@ class Handler(BaseHTTPRequestHandler):
 
 if __name__ == "__main__":
     threading.Thread(target=sender, daemon=True).start()
-    print(f"Phone remote on http://0.0.0.0:{HTTP_PORT}, sending to {RECEIVER}")
+    print(f"Phone remote on http://0.0.0.0:{HTTP_PORT}, sending to {RECEIVER}", flush=True)
     ThreadingHTTPServer(("0.0.0.0", HTTP_PORT), Handler).serve_forever()
