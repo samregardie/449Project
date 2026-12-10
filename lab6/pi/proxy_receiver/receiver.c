@@ -33,13 +33,13 @@
 #include "publisher.h"   // cloud mirror (extra credit)
 
 /** Configure this **/
-//#define LOCAL_HOST "172.26.166.54" // IP of local interface
+// Wheel UDP in on every interface: the laptop's link and the phone remote
+// (lab6/pi/phone, which sends from this Pi to 127.0.0.1)
 #define R_PORT 8000
 
 //#define REMOTE_HOST "172.26.34.95"
 #define S_PORT 8001
 
-#define LOCAL_HOST "192.168.50.1"
 #define REMOTE_HOST "192.168.50.2"
 
 /** **/
@@ -638,7 +638,7 @@ int main()
 
   int sockfd = socket(AF_INET, SOCK_DGRAM, 0);
   struct sockaddr_in servaddr = { .sin_family = AF_INET, .sin_port = htons(R_PORT) };
-  servaddr.sin_addr.s_addr = inet_addr(LOCAL_HOST);
+  servaddr.sin_addr.s_addr = htonl(INADDR_ANY);
   if (bind(sockfd, (struct sockaddr *)&servaddr, sizeof(servaddr)) < 0)
     fail("udp");
 
