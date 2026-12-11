@@ -1,0 +1,279 @@
+[N1] COMMIT idx=100 term=1 COCKPIT_OK node=0 (0x10)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] PPS global=209.000024 local=209.000024 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=210.000039 local=210.000039 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=211.000026 local=211.000026 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=212.000045 local=212.000045 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=213.000022 local=213.000022 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=214.000027 local=214.000028 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=215.000027 local=215.000027 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=216.000034 local=216.000034 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=217.000028 local=217.000028 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=218.000027 local=218.000027 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=219.000027 local=219.000028 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=220.000027 local=220.000027 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=221.000024 local=221.000024 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=222.000028 local=222.000028 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=223.000030 local=223.000030 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=224.000029 local=224.000030 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=225.000022 local=225.000022 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=226.000029 local=226.000030 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=227.000027 local=227.000027 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=228.000026 local=228.000027 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=229.000026 local=229.000026 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=230.000023 local=230.000023 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=231.000026 local=231.000026 ratio=1.000000 corr=0us step=0us
+[N1] RAFT EVENT from N2 req=4 -> idx=101
+[N1] RAFT APPEND idx=101 term=1 EVENT (0x92) commit=100 for N2
+ERROR: test 0, zone fault 1, N2 lost 0, N3 lost 0, last UDP 16 ms ago
+[N1] COMMIT idx=101 term=1 EVENT node=2 (0x92)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] PPS global=232.000028 local=232.000028 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=233.000026 local=233.000027 ratio=1.000000 corr=0us step=0us
+[N1] RAFT EVENT from N2 req=5 -> idx=102
+[N1] RAFT APPEND idx=102 term=1 EVENT (0x92) commit=101 for N2
+[N1] COMMIT idx=102 term=1 EVENT node=2 (0x92)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] RAFT EVENT from N2 req=6 -> idx=103
+[N1] RAFT APPEND idx=103 term=1 EVENT (0x92) commit=102 for N2
+OK: test 0, zone fault 0, N2 lost 0, N3 lost 0, last UDP 17 ms ago
+[N1] COMMIT idx=103 term=1 EVENT node=2 (0x92)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] PPS global=234.000029 local=234.000029 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=235.000028 local=235.000029 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=236.000037 local=236.000037 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=237.000027 local=237.000028 ratio=1.000000 corr=0us step=0us
+[N1] RAFT EVENT from N3 req=34 -> idx=104
+[N1] RAFT APPEND idx=104 term=1 EVENT (0x93) commit=103 for N2
+[N1] COMMIT idx=104 term=1 EVENT node=3 (0x93)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+ERROR: test 0, zone fault 1, N2 lost 0, N3 lost 0, last UDP 16 ms ago
+[N1] PPS global=238.000022 local=238.000022 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=239.000026 local=239.000026 ratio=1.000000 corr=0us step=0us
+[N1] RAFT EVENT from N3 req=35 -> idx=105
+[N1] RAFT APPEND idx=105 term=1 EVENT (0x93) commit=104 for N2
+[N1] COMMIT idx=105 term=1 EVENT node=3 (0x93)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] PPS global=240.000029 local=240.000029 ratio=1.000000 corr=0us step=0us
+[N1] RAFT EVENT from N3 req=36 -> idx=106
+[N1] RAFT APPEND idx=106 term=1 EVENT (0x93) commit=105 for N2
+OK: test 0, zone fault 0, N2 lost 0, N3 lost 0, last UDP 17 ms ago
+[N1] COMMIT idx=106 term=1 EVENT node=3 (0x93)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] PPS global=241.000029 local=241.000029 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=242.000026 local=242.000027 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=243.000028 local=243.000028 ratio=1.000000 corr=0us step=0us
+[N1] RAFT APPEND idx=107 term=1 COCKPIT_ERROR (0x20) commit=106 for N2
+ERROR: test 1, zone fault 0, N2 lost 0, N3 lost 0, last UDP 15 ms ago
+[N1] COMMIT idx=107 term=1 COCKPIT_ERROR node=0 (0x20)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=error
+[N1] PPS global=244.000022 local=244.000023 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=245.000026 local=245.000026 ratio=1.000000 corr=0us step=0us
+[N1] RAFT APPEND idx=108 term=1 COCKPIT_OK (0x10) commit=107 for N2
+OK: test 0, zone fault 0, N2 lost 0, N3 lost 0, last UDP 17 ms ago
+[N1] COMMIT idx=108 term=1 COCKPIT_OK node=0 (0x10)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] PPS global=246.000033 local=246.000033 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=247.000034 local=247.000034 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=248.000023 local=248.000024 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=249.000023 local=249.000024 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=250.000024 local=250.000024 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=251.000025 local=251.000025 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=252.000029 local=252.000029 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=253.000027 local=253.000027 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=254.000026 local=254.000026 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=255.000027 local=255.000027 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=256.000027 local=256.000027 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=257.000030 local=257.000030 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=258.000035 local=258.000035 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=259.000038 local=259.000039 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=260.000031 local=260.000031 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=261.000027 local=261.000027 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=262.000026 local=262.000027 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=263.000022 local=263.000022 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=264.000028 local=264.000028 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=265.000024 local=265.000024 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=266.000022 local=266.000022 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=267.000023 local=267.000023 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=268.000025 local=268.000026 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=269.000023 local=269.000023 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=270.000023 local=270.000023 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=271.000028 local=271.000028 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=272.000027 local=272.000027 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=273.000027 local=273.000027 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=274.000023 local=274.000023 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=275.000023 local=275.000023 ratio=1.000000 corr=0us step=0us
+[N1] RAFT APPEND idx=109 term=1 LINK_A_DOWN (0x63) commit=108 for N2
+[N1] COMMIT idx=109 term=1 LINK_A_DOWN node=3 (0x63)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(-,B) cockpit=ok
+[N1] PPS global=276.000032 local=276.000032 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=277.000023 local=277.000023 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=278.000024 local=278.000024 ratio=1.000000 corr=0us step=0us
+[N1] RAFT APPEND idx=110 term=1 LINK_A_UP (0x53) commit=109 for N2
+[N1] COMMIT idx=110 term=1 LINK_A_UP node=3 (0x53)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] RAFT APPEND idx=111 term=1 LINK_A_DOWN (0x63) commit=110 for N2
+[N1] COMMIT idx=111 term=1 LINK_A_DOWN node=3 (0x63)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(-,B) cockpit=ok
+[N1] PPS global=279.000026 local=279.000027 ratio=1.000000 corr=0us step=0us
+[N1] RAFT APPEND idx=112 term=1 LINK_A_UP (0x53) commit=111 for N2
+[N1] COMMIT idx=112 term=1 LINK_A_UP node=3 (0x53)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] RAFT APPEND idx=113 term=1 LINK_A_DOWN (0x63) commit=112 for N2
+[N1] COMMIT idx=113 term=1 LINK_A_DOWN node=3 (0x63)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(-,B) cockpit=ok
+[N1] RAFT APPEND idx=114 term=1 LINK_A_UP (0x53) commit=113 for N2
+[N1] COMMIT idx=114 term=1 LINK_A_UP node=3 (0x53)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] RAFT APPEND idx=115 term=1 LINK_A_DOWN (0x63) commit=114 for N2
+[N1] COMMIT idx=115 term=1 LINK_A_DOWN node=3 (0x63)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(-,B) cockpit=ok
+[N1] PPS global=280.000028 local=280.000028 ratio=1.000000 corr=0us step=0us
+[N1] RAFT APPEND idx=116 term=1 LINK_A_UP (0x53) commit=115 for N2
+[N1] COMMIT idx=116 term=1 LINK_A_UP node=3 (0x53)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] RAFT APPEND idx=117 term=1 LINK_A_DOWN (0x63) commit=116 for N2
+[N1] COMMIT idx=117 term=1 LINK_A_DOWN node=3 (0x63)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(-,B) cockpit=ok
+[N1] PPS global=281.000032 local=281.000032 ratio=1.000000 corr=0us step=0us
+[N1] RAFT APPEND idx=118 term=1 LINK_A_UP (0x53) commit=117 for N2
+[N1] COMMIT idx=118 term=1 LINK_A_UP node=3 (0x53)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] PPS global=282.000023 local=282.000024 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=283.000022 local=283.000022 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=284.000027 local=284.000028 ratio=1.000000 corr=0us step=0us
+[N1] RAFT APPEND idx=119 term=1 LINK_B_DOWN (0x82) commit=118 for N2
+[N1] COMMIT idx=119 term=1 LINK_B_DOWN node=2 (0x82)
+[N1] NET N1=up(A,B) N2=up(A,-) N3=up(A,B) cockpit=ok
+[N1] PPS global=285.000038 local=285.000038 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=286.000023 local=286.000024 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=287.000024 local=287.000024 ratio=1.000000 corr=0us step=0us
+[N1] RAFT APPEND idx=120 term=1 LINK_B_UP (0x72) commit=119 for N2
+[N1] COMMIT idx=120 term=1 LINK_B_UP node=2 (0x72)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] PPS global=288.000023 local=288.000023 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=289.000024 local=289.000024 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=290.000026 local=290.000026 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=291.000027 local=291.000027 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=292.000023 local=292.000023 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=293.000027 local=293.000028 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=294.000023 local=294.000023 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=295.000026 local=295.000026 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=296.000032 local=296.000032 ratio=1.000000 corr=0us step=0us
+[N1] RAFT APPEND idx=121 term=1 LINK_A_DOWN (0x61) commit=120 for N2
+[N1] COMMIT idx=121 term=1 LINK_A_DOWN node=1 (0x61)
+[N1] NET N1=up(-,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] PPS global=297.000025 local=297.000025 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=298.000030 local=298.000031 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=299.000031 local=299.000031 ratio=1.000000 corr=0us step=0us
+[N1] ROUTE relay N2<->N3 on (local)
+[N1] RAFT APPEND idx=122 term=1 NODE_DOWN (0x42) commit=121 for N3
+ERROR: test 0, zone fault 0, N2 lost 1, N3 lost 0, last UDP 15 ms ago
+[N1] RAFT step down term=1 (no majority)
+[N1] RAFT timeout -> pre-vote term=2
+[N1] PPS global=300.000032 local=300.000032 ratio=1.000000 corr=0us step=0us (not synced)
+[N1] PPS global=301.000022 local=301.000022 ratio=1.000000 corr=0us step=0us (not synced)
+[N1] PPS global=302.000035 local=302.000036 ratio=1.000000 corr=0us step=0us (not synced)
+[N1] PPS global=303.000028 local=303.000028 ratio=1.000000 corr=0us step=0us (not synced)
+[N1] PPS global=304.000028 local=304.000028 ratio=1.000000 corr=0us step=0us (not synced)
+[N1] PPS global=305.000030 local=305.000030 ratio=1.000000 corr=0us step=0us (not synced)
+[N1] PPS global=306.000046 local=306.000047 ratio=1.000000 corr=0us step=0us (not synced)
+[N1] PPS global=307.000022 local=307.000022 ratio=1.000000 corr=0us step=0us (not synced)
+[N1] PPS global=308.000028 local=308.000029 ratio=1.000000 corr=0us step=0us (not synced)
+[N1] PPS global=309.000026 local=309.000026 ratio=1.000000 corr=0us step=0us (not synced)
+[N1] PPS global=310.000022 local=310.000022 ratio=1.000000 corr=0us step=0us (not synced)
+[N1] PPS global=311.000030 local=311.000031 ratio=1.000000 corr=0us step=0us (not synced)
+[N1] PPS global=312.000023 local=312.000023 ratio=1.000000 corr=0us step=0us (not synced)
+[N1] PPS global=313.000027 local=313.000027 ratio=1.000000 corr=0us step=0us (not synced)
+[N1] PPS global=314.000030 local=314.000030 ratio=1.000000 corr=0us step=0us (not synced)
+[N1] PPS global=315.000024 local=315.000024 ratio=1.000000 corr=0us step=0us (not synced)
+[N1] RAFT follow N2 term=2
+[N1] RAFT timeout -> pre-vote term=3
+[N1] RAFT timeout -> pre-vote term=3
+[N1] PPS global=315.999865 local=316.000033 ratio=1.000000 corr=0us step=29us (not synced)
+[N1] PPS global=316.000013 local=316.000181 ratio=1.000000 corr=0us step=29us (not synced)
+OK: test 0, zone fault 0, N2 lost 0, N3 lost 0, last UDP 17 ms ago
+[N1] RAFT timeout -> pre-vote term=3
+[N1] ROUTE relay N2<->N3 off
+[N1] ROUTE relay N2<->N3 on (local)
+ERROR: test 0, zone fault 0, N2 lost 0, N3 lost 1, last UDP 15 ms ago
+[N1] COMMIT idx=122 term=2 LEADER node=2 (0xa2)
+[N1] NET N1=up(-,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] ROUTE relay N2<->N3 off
+OK: test 0, zone fault 0, N2 lost 0, N3 lost 0, last UDP 18 ms ago
+[N1] COMMIT idx=123 term=2 COCKPIT_ERROR node=0 (0x20) (replayed)
+[N1] COMMIT idx=124 term=2 NODE_DOWN node=1 (0x41) (replayed)
+[N1] NET N1=down N2=up(A,B) N3=up(A,B) cockpit=error
+[N1] COMMIT idx=125 term=2 COCKPIT_OK node=0 (0x10)
+[N1] COMMIT idx=126 term=2 NODE_UP node=1 (0x31)
+[N1] NET N1=up(-,-) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] COMMIT idx=127 term=2 LINK_A_UP node=1 (0x51)
+[N1] NET N1=up(A,-) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] COMMIT idx=128 term=2 LINK_B_UP node=1 (0x71)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] COMMIT idx=129 term=2 LINK_A_DOWN node=1 (0x61)
+[N1] COMMIT idx=130 term=2 LINK_B_DOWN node=1 (0x81)
+[N1] NET N1=up(-,-) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] COMMIT idx=131 term=2 LINK_A_UP node=1 (0x51)
+[N1] NET N1=up(A,-) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] PPS global=317.000071 local=317.000183 ratio=1.000000 corr=0us step=-43us
+[N1] PPS global=318.000069 local=318.000131 ratio=1.000000 corr=0us step=-46us
+[N1] PPS global=319.000073 local=319.000079 ratio=1.000000 corr=0us step=-32us
+[N1] PPS global=320.000065 local=320.000035 ratio=1.000000 corr=0us step=-39us
+[N1] PPS global=321.000062 local=320.999985 ratio=1.000000 corr=0us step=-43us
+[N1] PPS global=322.000059 local=321.999938 ratio=1.000000 corr=0us step=-37us
+[N1] PPS global=323.000052 local=322.999895 ratio=1.000000 corr=0us step=-428us
+[N1] PPS global=324.000052 local=323.999857 ratio=1.000000 corr=0us step=-51us
+[N1] COMMIT idx=132 term=2 LINK_B_UP node=1 (0x71)
+[N1] NET N1=up(A,B) N2=up(A,B) N3=up(A,B) cockpit=ok
+[N1] PPS global=325.000056 local=324.999821 ratio=1.000000 corr=0us step=-51us
+[N1] PPS global=326.000083 local=325.999786 ratio=1.000000 corr=0us step=-28us
+[N1] PPS global=327.000107 local=326.999724 ratio=1.000000 corr=0us step=14us
+[N1] PPS global=328.000059 local=327.999632 ratio=1.000000 corr=0us step=-10us
+[N1] PPS global=329.000048 local=328.999586 ratio=1.000000 corr=0us step=-2us
+[N1] PPS global=330.000070 local=329.999564 ratio=1.000000 corr=0us step=-2us
+[N1] PPS global=331.000065 local=330.999517 ratio=1.000000 corr=0us step=-8us
+[N1] PPS global=332.000064 local=331.999468 ratio=1.000000 corr=0us step=-4us
+[N1] PPS global=333.000057 local=332.999424 ratio=1.000000 corr=0us step=-2us
+[N1] PPS global=334.000072 local=333.999393 ratio=1.000000 corr=0us step=-2us
+[N1] PPS global=335.000011 local=334.999345 ratio=1.000000 corr=0us step=-1us
+[N1] PPS global=336.000007 local=335.999350 ratio=1.000000 corr=0us step=-3us
+[N1] PPS global=337.000034 local=336.999367 ratio=1.000000 corr=0us step=-5us
+[N1] PPS global=338.000073 local=337.999357 ratio=1.000000 corr=0us step=1us
+[N1] PPS global=339.000016 local=338.999310 ratio=1.000000 corr=0us step=-3us
+[N1] PPS global=340.000048 local=339.999317 ratio=1.000000 corr=0us step=-7us
+[N1] PPS global=341.000045 local=340.999288 ratio=1.000000 corr=0us step=-2us
+[N1] PPS global=342.000051 local=341.999259 ratio=1.000000 corr=0us step=-7us
+[N1] PPS global=343.000048 local=342.999224 ratio=1.000000 corr=0us step=-7us
+[N1] PPS global=344.000049 local=343.999198 ratio=1.000000 corr=0us step=-5us
+[N1] PPS global=345.000053 local=344.999168 ratio=1.000000 corr=0us step=-4us
+[N1] PPS global=346.000058 local=345.999139 ratio=1.000000 corr=0us step=-3us
+[N1] PPS global=347.000047 local=346.999098 ratio=1.000000 corr=0us step=-5us
+[N1] PPS global=348.000051 local=347.999066 ratio=1.000000 corr=0us step=-6us
+[N1] PPS global=349.000051 local=348.999034 ratio=1.000000 corr=0us step=-3us
+[N1] PPS global=350.000046 local=349.999002 ratio=1.000000 corr=0us step=-6us
+[N1] PPS global=351.000057 local=350.998975 ratio=1.000000 corr=0us step=5us
+[N1] PPS global=352.000035 local=351.998934 ratio=1.000000 corr=0us step=-9us
+[N1] PPS global=353.000056 local=352.998922 ratio=1.000000 corr=0us step=20us
+[N1] PPS global=354.000066 local=353.998885 ratio=1.000000 corr=0us step=9us
+[N1] PPS global=355.000055 local=354.998834 ratio=1.000000 corr=0us step=-1us
+[N1] PPS global=356.000011 local=355.998795 ratio=1.000000 corr=0us step=-39us
+[N1] PPS global=357.000049 local=356.998814 ratio=1.000000 corr=0us step=-66us
+[N1] PPS global=358.000109 local=357.998780 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=358.999990 local=358.998696 ratio=1.000000 corr=0us step=-13us
+[N1] PPS global=360.000560 local=359.998725 ratio=1.000000 corr=0us step=1us
+[N1] PPS global=361.000049 local=360.998182 ratio=1.000000 corr=0us step=3us
+[N1] PPS global=362.000045 local=361.998149 ratio=1.000000 corr=0us step=-2us
+[N1] PPS global=363.000057 local=362.998126 ratio=1.000000 corr=0us step=2us
+[N1] PPS global=364.000052 local=363.998089 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=364.999255 local=364.998058 ratio=1.000000 corr=0us step=-47us
+[N1] PPS global=365.000023 local=364.998826 ratio=1.000000 corr=0us step=-47us
+[N1] PPS global=366.000341 local=365.998823 ratio=1.000000 corr=0us step=-1us
+[N1] PPS global=366.999908 local=366.998499 ratio=1.000000 corr=0us step=-97us
+[N1] PPS global=367.000012 local=366.998602 ratio=1.000000 corr=0us step=-97us
+[N1] PPS global=368.000046 local=367.998608 ratio=1.000000 corr=0us step=12us
+[N1] PPS global=368.999959 local=368.998588 ratio=1.000000 corr=0us step=-16us
+[N1] PPS global=370.000024 local=369.998647 ratio=1.000000 corr=0us step=-291us
+[N1] PPS global=371.000145 local=370.998639 ratio=1.000000 corr=0us step=-36us
+[N1] PPS global=372.000259 local=371.998510 ratio=1.000000 corr=0us step=0us
+[N1] PPS global=373.000040 local=372.998267 ratio=1.000000 corr=0us step=-8us
