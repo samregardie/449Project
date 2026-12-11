@@ -88,6 +88,9 @@ def drive(hb):
         "brake": field(hb, "brake"),
         "reverse": field(hb, "reverse") == 1,
         "blink": field(hb, "blink", str),
+        # From the STM32s' SENSE frames (lab6), in mV / mA; None = no recent reading
+        "power": {name: field(hb, name) for name in
+                  ("batt_n2_mv", "batt_n3_mv", "right_ma", "left_ma", "servo_ma")},
     }
 
 

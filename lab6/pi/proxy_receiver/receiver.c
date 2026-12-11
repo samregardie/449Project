@@ -61,6 +61,7 @@ static const int can_tx_gpio[2] = { 5, 6 }; // CAN_TX_A, CAN_TX_B
 #define UDP_TIMEOUT_MS 200 // wheel link lost. TODO (team): justify; Wi-Fi gaps exceed 60 ms
 #define DOUBLE_PRESS_MS 500
 #define DEBOUNCE_US 20000 // a press counts only after the button pin was quiet this long
+#define SENSE_TIMEOUT_MS 500 // 5 missed SENSE frames: readings shown as missing
 #define TURN_THRESHOLD 30 // blinker cancels after steering past this and back
 
 #define SCALE ((32768 + 99) / 100) // int16 -> -100..100, same as Lab 2
@@ -79,6 +80,9 @@ static bool test_fault;
 static int blink_req; // from the paddles
 static int last_steer, last_throttle, last_brake; // last wheel/phone packet, for the cloud mirror
 static bool last_reverse, last_from_phone;         // phone = sent from this Pi (lab6/pi/phone)
+static int16_t sense_milli[2][SENSE_READINGS]; // last SENSE frame per zone, for the cloud mirror
+static uint8_t sense_flags[2];
+static int64_t last_sense_ms[2];
 
 static atomic_bool inject_bad;
 
@@ -375,6 +379,10 @@ static void publish_status(int64_t now, const struct node_seen seen[RAFT_N + 1],
   s.term = raftnode_term();
   s.commit_index = log_commit_index();
   s.log_length = log_last_index();
+  for (int z = 0; z < 2; z++)
+    for (int i = 0; i < SENSE_READINGS; i++)
+      if (now - last_sense_ms[z] <= SENSE_TIMEOUT_MS && (sense_flags[z] & SENSE_VALID(i)))
+        snprintf(s.sense[z][i], sizeof(s.sense[z][i]), "%d", sense_milli[z][i]);
   pthread_mutex_unlock(&lock);
 
   network_format(&n, s.network, sizeof(s.network));
@@ -536,6 +544,14 @@ static void *can_rx(void *arg)
     } else if (f.can_id == CAN_ID_FAULT && fresh && (f.data[1] == 2 || f.data[1] == 3)) {
       pthread_mutex_lock(&lock);
       zone_reason[f.data[1] - 2] = f.data[2];
+      pthread_mutex_unlock(&lock);
+    } else if ((f.can_id == CAN_ID_SENSE(NODE_STEERING) || f.can_id == CAN_ID_SENSE(NODE_DRIVE)) && fresh) {
+      int z = f.can_id - CAN_ID_SENSE(NODE_STEERING);
+      pthread_mutex_lock(&lock);
+      for (int i = 0; i < SENSE_READINGS; i++)
+        sense_milli[z][i] = (int16_t)(f.data[1 + 2 * i] | f.data[2 + 2 * i] << 8);
+      sense_flags[z] = f.data[7];
+      last_sense_ms[z] = now_ms();
       pthread_mutex_unlock(&lock);
     } else if (f.can_id == CAN_ID_FORCE && fresh) {
       sendto(udp_fd, &f.data[1], 1, 0, (struct sockaddr *)&proxy, sizeof(proxy));

@@ -6,10 +6,13 @@
 #include <stdint.h>
 #include <zephyr/drivers/adc.h>
 
+#include "catalog.h"
+
 /*
  * Analog inputs (ADC1): battery voltage and current sensors. Monitoring only:
  * nothing that keeps the car safe depends on them, so a failure only prints.
- * Each node's main.c lists its inputs; sense_start() prints them once a second:
+ * Each node's main.c lists its inputs, in the order of its SENSE CAN frame
+ * (catalog.h). sense_start() sends that frame every 100 ms and prints once a second:
  *   [N3] SENSE batt=12.31V (3077mV) right=0.42A (2578mV) left=-0.40A (2426mV)
  * The mV is the pin voltage, to compare with a meter on the test point.
  */
@@ -21,8 +24,6 @@
 
 #define SENSE_ACS712_ZERO_MV 2500 /* 0 A = half its 5 V supply */
 
-#define SENSE_MAX_INPUTS 3
-
 struct sense_input {
 	const char *name;
 	char unit;		/* 'V' or 'A' */
@@ -32,7 +33,8 @@ struct sense_input {
 	bool measure_zero;	/* measure zero_mv at start instead (ACS712: it moves with the 5 V) */
 };
 
-/* Sets up the channels and starts the print thread. inputs must stay valid. */
+/* At most SENSE_READINGS inputs. Sets up the channels and starts the thread;
+ * call after canbus_init(). inputs must stay valid. */
 int sense_start(const struct sense_input *inputs, size_t count);
 
 #endif

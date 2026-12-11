@@ -2,12 +2,15 @@
 #include <stdlib.h>
 
 #include <zephyr/kernel.h>
+#include <zephyr/sys/byteorder.h>
 #include <zephyr/sys/printk.h>
 
+#include "canbus.h"
 #include "sense.h"
 
 #define SENSE_PRIO 11	/* below every other thread, main (10) included */
-#define PERIOD_MS 1000
+#define SEND_MS 100	/* SENSE frame */
+#define PRINT_EVERY 10	/* frames: a console line once a second */
 
 /* Before measuring zero: the 5 V / 7 V regulators are on by then, and every
  * node boots in the error state, so the motors are stopped */
@@ -25,7 +28,7 @@
 
 static const struct sense_input *inputs;
 static size_t count;
-static int32_t zero_mv[SENSE_MAX_INPUTS];
+static int32_t zero_mv[SENSE_READINGS];
 
 /*
  * Average pin voltage of one input. Its samples are back to back, so after the
@@ -83,7 +86,8 @@ static void sense_loop(void *p1, void *p2, void *p3)
 	k_msleep(SETTLE_MS);
 	measure_zeros();
 
-	while (1) {
+	for (int n = 0;; n++) {
+		uint8_t data[8] = { 0 };
 		/* One printk per line, so other threads' prints can't land inside it */
 		char line[192];
 		int len = snprintk(line, sizeof(line), "[N%d] SENSE", NODE_ID);
@@ -99,15 +103,22 @@ static void sense_loop(void *p1, void *p2, void *p3)
 
 			/* V or A, in thousandths */
 			int32_t milli = (mv - zero_mv[i]) * 1000 / in->mv_per_unit;
+			bool clipped = mv >= CLIP_MV;
+
+			sys_put_le16((uint16_t)CLAMP(milli, INT16_MIN, INT16_MAX), &data[1 + 2 * i]);
+			data[7] |= SENSE_VALID(i) | (clipped ? SENSE_CLIPPED(i) : 0);
 
 			len += snprintk(line + len, sizeof(line) - len, " %s=%s%d.%02d%c (%dmV%s)",
 					in->name, milli < 0 ? "-" : "", abs(milli) / 1000,
-					abs(milli) % 1000 / 10, in->unit, mv,
-					mv >= CLIP_MV ? " clipped" : "");
+					abs(milli) % 1000 / 10, in->unit, mv, clipped ? " clipped" : "");
 		}
-		printk("%s\n", line);
 
-		k_msleep(PERIOD_MS);
+		canbus_send(CAN_ID_SENSE(NODE_ID), data);
+		if (n % PRINT_EVERY == 0) {
+			printk("%s\n", line);
+		}
+
+		k_msleep(SEND_MS);
 	}
 }
 
@@ -115,7 +126,7 @@ K_THREAD_DEFINE(sense_thread, 1024, sense_loop, NULL, NULL, NULL, SENSE_PRIO, 0,
 
 int sense_start(const struct sense_input *list, size_t n)
 {
-	if (n > SENSE_MAX_INPUTS) {
+	if (n > SENSE_READINGS) {
 		return -EINVAL;
 	}
 

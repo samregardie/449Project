@@ -33,6 +33,9 @@
  *                                                                 bus health (bit0 = A ok, bit1 = B ok)
  * 0x200      BLINK          N1         on change + every 100 ms   state (BLINK_*)
  * 0x300      FORCE          N2         50 ms                      int8
+ * 0x310+n    SENSE_Nn       N2, N3     100 ms                     3 readings, int16 each, in
+ *                                                                 thousandths (mV or mA), then
+ *                                                                 flags (SENSE_VALID/CLIPPED)
  *
  * APPEND is about index prev + 1. An entry of 0 (ENTRY_NONE) means there is
  * none: the 100 ms keep-alive. Entry term: entries keep the term they were
@@ -42,6 +45,9 @@
  * CLIENT request number: the sender counts up once per new request and
  * repeats the number on a retry, so the leader can drop the repeat.
  * BLINK is state only: the STM32s time the lamps from global time.
+ * SENSE readings, in order: N2 battery mV, servo mA, unused (0); N3 battery
+ * mV, right motor mA, left motor mA (+ = current out of the L298N). Monitoring
+ * only: no node acts on it, and the STM32s don't relay it (they don't receive it).
  * pre = 1: a pre-vote ("would you vote for me in this term?"), which changes
  * no term or vote; see raftnode.c.
  */
@@ -66,6 +72,7 @@
 #define CAN_ID_HB_N3		0x102
 #define CAN_ID_BLINK		0x200
 #define CAN_ID_FORCE		0x300
+#define CAN_ID_SENSE(n)		(0x310 + (n))
 
 /* Byte 0: seq in the low nibble, flags in the high */
 #define CAN_SEQ_MASK 0x0F
@@ -92,6 +99,11 @@ enum blink_state {
 	BLINK_RIGHT,
 	BLINK_HAZARD,
 };
+
+/* SENSE byte 7: per reading i (0..2) */
+#define SENSE_READINGS		3
+#define SENSE_VALID(i)		(1 << (i))	/* read OK; else the value is 0 */
+#define SENSE_CLIPPED(i)	(1 << (4 + (i)))	/* at the top of the ADC: the real value may be higher */
 
 /* CLIENT byte 1 */
 enum client_kind {
