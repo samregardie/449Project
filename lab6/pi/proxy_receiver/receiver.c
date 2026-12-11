@@ -58,7 +58,7 @@ static const int can_tx_gpio[2] = { 5, 6 }; // CAN_TX_A, CAN_TX_B
 #define BLINK_TICKS 5     // repeat BLINK every 100 ms
 #define HB_TIMEOUT_MS 60  // 3 missed heartbeats
 #define RELAY_DETECT_MS 30 // one missed heartbeat, plus margin (same as the STM32 relay)
-#define UDP_TIMEOUT_MS 200 // wheel link lost. TODO (team): justify; Wi-Fi gaps exceed 60 ms
+#define UDP_TIMEOUT_MS 400 // wheel link lost. TODO (team): justify; Wi-Fi gaps exceed 60 ms
 #define DOUBLE_PRESS_MS 500
 #define DEBOUNCE_US 20000 // a press counts only after the button pin was quiet this long
 #define SENSE_TIMEOUT_MS 500 // 5 missed SENSE frames: readings shown as missing
