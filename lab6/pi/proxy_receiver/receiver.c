@@ -573,7 +573,7 @@ static void *can_rx(void *arg)
 }
 
 // Test keys on stdin:
-//   Enter       the next CTRL is out of range (bad-input test)
+//   Enter       the next CTRL is out of range (bad-input test; X on the wheel does the same)
 //   e + Enter   an EVENT for N1, through the Raft client like an STM32 button
 // read(), not getchar(): getchar() locks stdin while it waits, and
 // gpioTerminate()'s fflush(NULL) would then wait forever for that lock
@@ -712,7 +712,7 @@ int main()
   char buf[4 + sizeof(DIJOYSTATE2_t)]; // 4-byte packet counter, then the state
   DIJOYSTATE2_t state;
   uint8_t seq_ctrl = 0;
-  bool prev_left = false, prev_right = false, prev_test = false, turned = false;
+  bool prev_left = false, prev_right = false, prev_test = false, prev_bad = false, turned = false;
 
   while (!quit) {
     struct sockaddr_in from;
@@ -727,6 +727,7 @@ int main()
     int8_t brake = state.lRz / SCALE;
     bool left = state.rgbButtons[5], right = state.rgbButtons[4], test = state.rgbButtons[1];
     bool reverse = state.rgbButtons[0];
+    bool bad = state.rgbButtons[2]; // X: out-of-range test, like Enter on stdin
     int64_t now = now_ms();
 
     pthread_mutex_lock(&lock);
@@ -757,6 +758,9 @@ int main()
     prev_left = left;
     prev_right = right;
     prev_test = test;
+    if (bad && !prev_bad)
+      inject_bad = true; // once per press
+    prev_bad = bad;
 
     int16_t s = atomic_exchange(&inject_bad, false) ? 1000 : steer;
     uint8_t d[8] = { seq_ctrl++ & CAN_SEQ_MASK, s & 0xFF, (uint16_t)s >> 8, throttle, brake,
