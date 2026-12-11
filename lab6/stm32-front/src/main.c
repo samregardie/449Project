@@ -9,6 +9,7 @@
 #include "ctrl.h"
 #include "errorstate.h"
 #include "globaltime.h"
+#include "leds.h"
 #include "raft.h"
 #include "relay.h"
 #include "servo.h"
@@ -56,6 +57,10 @@ int main(void)
 	}
 	if (sense_start(sense_inputs, ARRAY_SIZE(sense_inputs)) != 0) {
 		printk("sense init failed\n");
+	}
+	/* After the init above: the LEDs run off the regulator it turns on */
+	if (leds_init() != 0) {
+		printk("LED init failed\n");
 	}
 
 	/* FORCE_TX: a dummy counter every 50 ms, at main's priority (the lowest) */
