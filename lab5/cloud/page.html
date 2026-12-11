@@ -82,6 +82,14 @@
           <div class="bar"><div id="brakeBar" class="fill"></div></div></div>
         <div class="stat"><div class="muted">Blinkers</div><div id="blink" class="value">–</div></div>
       </div>
+
+      <h2>Power</h2>
+      <div class="stats">
+        <div class="stat"><div class="muted">Battery</div><div id="batt" class="value">–</div><div id="battFront" class="muted"></div></div>
+        <div class="stat"><div class="muted">Right motor</div><div id="right" class="value">–</div></div>
+        <div class="stat"><div class="muted">Left motor</div><div id="left" class="value">–</div></div>
+        <div class="stat"><div class="muted">Servo</div><div id="servo" class="value">–</div></div>
+      </div>
     </div>
 
     <h2>Network</h2>
@@ -185,6 +193,14 @@
     $('brake').textContent = d.brake + ' %';
     setBar('brakeBar', 0, d.brake);
     $('blink').textContent = cap(d.blink);
+
+    // mV / mA from the STM32s; null = no recent reading
+    const p = d.power, units = (v, u) => v == null ? '–' : (v / 1000).toFixed(2) + ' ' + u;
+    $('batt').textContent = units(p.batt_n3_mv, 'V');
+    $('battFront').textContent = p.batt_n2_mv == null ? '' : 'front reads ' + units(p.batt_n2_mv, 'V');
+    $('right').textContent = units(p.right_ma, 'A');
+    $('left').textContent = units(p.left_ma, 'A');
+    $('servo').textContent = units(p.servo_ma, 'A');
   }
 
   function showStatus(text, live, banner) {

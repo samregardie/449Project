@@ -15,7 +15,7 @@ Z1 = Pi (N1), Z2 = front STM32 U7 (N2), Z3 = rear STM32 U3 (N3).
 | Console (USART2) | PA2 TX, PA3 RX | Header J6 (Z2), J4 (Z3); needs a USB-serial adapter |
 | SWD | PA13 SWDIO, PA14 SWCLK, NRST, PB3 SWO | Header J3 (Z2), J2 (Z3) |
 | SPI1 (both MCP2515s) | PA5 SCK, PB4 MISO, PB5 MOSI | MCP2515 crystals are 16 MHz |
-| Battery sense | PC2 | ADC, not used yet |
+| Battery sense | PC2 | ADC1 IN12 (`sense.c`), 3 M / 1 M divider from +12 V: pin = battery / 4. TP32 (Z2), TP31 (Z3) |
 | WS2812B chain | PB15 | SPI2 MOSI only (`leds.c`, `pcb.dtsi`); 6 LEDs on Z2 (D2-D7), 7 on Z3 (D8, D21-D27). Through a 2N7002 level shifter (or JP7/JP8 bypass) |
 
 ## Front, Z2 / N2
@@ -24,7 +24,7 @@ Z1 = Pi (N1), Z2 = front STM32 U7 (N2), Z3 = rear STM32 U3 (N3).
 |---|---|---|
 | Servo PWM (SRV) | PA0 (TIM5 CH1) | PA0 (TIM5 CH1), J9 |
 | Servo 7 V regulator off (SHDN) | - | PC3, high = off, pulled up: firmware drives it low |
-| Servo current (INA181) | - | PC4, ADC, not used yet |
+| Servo current (INA181A2) | - | PC4, ADC1 IN14 (`sense.c`): 20 mohm shunt R71 in the 7 V line, gain 50 = 1 V/A, one direction only. TP47 / TP75 |
 | FL blinker | PA6 | PA6 (net FL_BLINK, D12; its value FR_BLINKER is a schematic mislabel) |
 | FR blinker | PB9 | PB9 (net FR_BLINK, D11; valued FL_BLINKER, also mislabeled) |
 | DEG_A / DEG_B / ERR | PA1 / PA4 / PB0 | same |
@@ -49,7 +49,7 @@ EXTI lines in use: CAN 10, 8; button 13.
 | Left motor DIR (IN4) | PC0 | PC5 (also TP13 "MOTOR_DIR") |
 | Right / left motor EN (ENA/ENB) | tied high | PB0 / PB1 via JP10/JP12, driven high |
 | 5 V regulator off (SHDN) | - | PB2, high = off, pulled up: firmware drives it low. Powers L298N logic and ACS712s |
-| Right / left motor current (ACS712) | - | PC3 / PC4, ADC, not used yet |
+| Right / left motor current (ACS712-05B) | - | PC3 / PC4, ADC1 IN13 / IN14 (`sense.c`): 2.5 V at 0 A, 185 mV/A, clips above ~+4.3 A (3.3 V). JP5/JP6 bridged, so R103-R106 (TBD) do not divide. Sensor side TP46 / TP45, pin side TP85 / TP84. U2 (left) is mounted reversed: sign flipped in `main.c` |
 | Right encoder A / B | PA1 / PA4 | PA0 / PA1 (J7) |
 | Left encoder A / B | PA9 / PA0 | PA8 / PA9 (J8) |
 | RL blinker | PA6 | PB13 |

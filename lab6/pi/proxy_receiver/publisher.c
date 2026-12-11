@@ -196,10 +196,12 @@ static bool send_heartbeat(void)
   redisAppendCommand(rc,
       "HSET vehicle:heartbeat wall_ms %lld global_us %lld leader %d network %s errors %s"
       " source %s steer %d throttle %d brake %d reverse %d blink %s"
-      " term %d commit_index %d log_length %d log_size %d",
+      " term %d commit_index %d log_length %d log_size %d"
+      " batt_n2_mv %s servo_ma %s batt_n3_mv %s right_ma %s left_ma %s",
       wall.tv_sec * 1000LL + wall.tv_nsec / 1000000, (long long)s.global_us, s.leader, s.network, s.errors,
       s.source, s.steer, s.throttle, s.brake, s.reverse, s.blink,
-      s.term, s.commit_index, s.log_length, s.log_size);
+      s.term, s.commit_index, s.log_length, s.log_size,
+      s.sense[0][0], s.sense[0][1], s.sense[1][0], s.sense[1][1], s.sense[1][2]);
   redisAppendCommand(rc, "EXPIRE vehicle:heartbeat %d", HEARTBEAT_TTL_S);
   bool ok = true;
   for (int i = 0; i < 2; i++) {

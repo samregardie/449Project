@@ -58,9 +58,10 @@ static const int can_tx_gpio[2] = { 5, 6 }; // CAN_TX_A, CAN_TX_B
 #define BLINK_TICKS 5     // repeat BLINK every 100 ms
 #define HB_TIMEOUT_MS 60  // 3 missed heartbeats
 #define RELAY_DETECT_MS 30 // one missed heartbeat, plus margin (same as the STM32 relay)
-#define UDP_TIMEOUT_MS 200 // wheel link lost. TODO (team): justify; Wi-Fi gaps exceed 60 ms
+#define UDP_TIMEOUT_MS 400 // wheel link lost. TODO (team): justify; Wi-Fi gaps exceed 60 ms
 #define DOUBLE_PRESS_MS 500
 #define DEBOUNCE_US 20000 // a press counts only after the button pin was quiet this long
+#define SENSE_TIMEOUT_MS 500 // 5 missed SENSE frames: readings shown as missing
 #define TURN_THRESHOLD 30 // blinker cancels after steering past this and back
 
 #define SCALE ((32768 + 99) / 100) // int16 -> -100..100, same as Lab 2
@@ -79,6 +80,9 @@ static bool test_fault;
 static int blink_req; // from the paddles
 static int last_steer, last_throttle, last_brake; // last wheel/phone packet, for the cloud mirror
 static bool last_reverse, last_from_phone;         // phone = sent from this Pi (lab6/pi/phone)
+static int16_t sense_milli[2][SENSE_READINGS]; // last SENSE frame per zone, for the cloud mirror
+static uint8_t sense_flags[2];
+static int64_t last_sense_ms[2];
 
 static atomic_bool inject_bad;
 
@@ -375,6 +379,10 @@ static void publish_status(int64_t now, const struct node_seen seen[RAFT_N + 1],
   s.term = raftnode_term();
   s.commit_index = log_commit_index();
   s.log_length = log_last_index();
+  for (int z = 0; z < 2; z++)
+    for (int i = 0; i < SENSE_READINGS; i++)
+      if (now - last_sense_ms[z] <= SENSE_TIMEOUT_MS && (sense_flags[z] & SENSE_VALID(i)))
+        snprintf(s.sense[z][i], sizeof(s.sense[z][i]), "%d", sense_milli[z][i]);
   pthread_mutex_unlock(&lock);
 
   network_format(&n, s.network, sizeof(s.network));
@@ -537,6 +545,14 @@ static void *can_rx(void *arg)
       pthread_mutex_lock(&lock);
       zone_reason[f.data[1] - 2] = f.data[2];
       pthread_mutex_unlock(&lock);
+    } else if ((f.can_id == CAN_ID_SENSE(NODE_STEERING) || f.can_id == CAN_ID_SENSE(NODE_DRIVE)) && fresh) {
+      int z = f.can_id - CAN_ID_SENSE(NODE_STEERING);
+      pthread_mutex_lock(&lock);
+      for (int i = 0; i < SENSE_READINGS; i++)
+        sense_milli[z][i] = (int16_t)(f.data[1 + 2 * i] | f.data[2 + 2 * i] << 8);
+      sense_flags[z] = f.data[7];
+      last_sense_ms[z] = now_ms();
+      pthread_mutex_unlock(&lock);
     } else if (f.can_id == CAN_ID_FORCE && fresh) {
       sendto(udp_fd, &f.data[1], 1, 0, (struct sockaddr *)&proxy, sizeof(proxy));
     } else if (f.can_id < RAFT_IDS && fresh) {
@@ -557,7 +573,7 @@ static void *can_rx(void *arg)
 }
 
 // Test keys on stdin:
-//   Enter       the next CTRL is out of range (bad-input test)
+//   Enter       the next CTRL is out of range (bad-input test; X on the wheel does the same)
 //   e + Enter   an EVENT for N1, through the Raft client like an STM32 button
 // read(), not getchar(): getchar() locks stdin while it waits, and
 // gpioTerminate()'s fflush(NULL) would then wait forever for that lock
@@ -696,7 +712,7 @@ int main()
   char buf[4 + sizeof(DIJOYSTATE2_t)]; // 4-byte packet counter, then the state
   DIJOYSTATE2_t state;
   uint8_t seq_ctrl = 0;
-  bool prev_left = false, prev_right = false, prev_test = false, turned = false;
+  bool prev_left = false, prev_right = false, prev_test = false, prev_bad = false, turned = false;
 
   while (!quit) {
     struct sockaddr_in from;
@@ -711,6 +727,7 @@ int main()
     int8_t brake = state.lRz / SCALE;
     bool left = state.rgbButtons[5], right = state.rgbButtons[4], test = state.rgbButtons[1];
     bool reverse = state.rgbButtons[0];
+    bool bad = state.rgbButtons[2]; // X: out-of-range test, like Enter on stdin
     int64_t now = now_ms();
 
     pthread_mutex_lock(&lock);
@@ -741,6 +758,9 @@ int main()
     prev_left = left;
     prev_right = right;
     prev_test = test;
+    if (bad && !prev_bad)
+      inject_bad = true; // once per press
+    prev_bad = bad;
 
     int16_t s = atomic_exchange(&inject_bad, false) ? 1000 : steer;
     uint8_t d[8] = { seq_ctrl++ & CAN_SEQ_MASK, s & 0xFF, (uint16_t)s >> 8, throttle, brake,

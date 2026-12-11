@@ -12,6 +12,8 @@
 #include <stdbool.h>
 #include <stdint.h>
 
+#include "catalog.h" // SENSE_READINGS
+
 // Start the publisher thread. Call before main() switches to SCHED_FIFO so
 // this thread keeps normal priority. Does nothing if REDIS_PASSWORD is unset.
 void publisher_start(void);
@@ -39,6 +41,10 @@ struct pub_status {
 
   // Raft
   int term, commit_index, log_length, log_size;
+
+  // SENSE_N2/N3 readings ([N2, N3][reading], catalog.h) as decimal text, in mV
+  // or mA; "" when missing (no recent frame, or the STM32 couldn't read it)
+  char sense[2][SENSE_READINGS][8];
 };
 
 // From tick() every PUB_STATUS_MS: copied, the publisher thread sends it

@@ -13,8 +13,19 @@
 #include "raft.h"
 #include "relay.h"
 #include "reverse.h"
+#include "sense.h"
 
 #define BRAKE_THRESHOLD 10	/* brake above 10% counts as pressed */
+
+/* Battery and motor currents. U2 (left) is mounted the other way round from U4
+ * (right), so its sign is flipped: + = current out of the L298N output for both */
+static const struct sense_input sense_inputs[] = {
+	{ "batt", 'V', ADC_DT_SPEC_GET_BY_NAME(DT_PATH(zephyr_user), batt), SENSE_BATT_MV_PER_V, 0, false },
+	{ "right", 'A', ADC_DT_SPEC_GET_BY_NAME(DT_PATH(zephyr_user), i_right), SENSE_ACS712_MV_PER_A,
+	  SENSE_ACS712_ZERO_MV, true },
+	{ "left", 'A', ADC_DT_SPEC_GET_BY_NAME(DT_PATH(zephyr_user), i_left), -SENSE_ACS712_MV_PER_A,
+	  SENSE_ACS712_ZERO_MV, true },
+};
 
 static void on_ctrl(const struct can_frame *f)
 {
@@ -58,6 +69,9 @@ int main(void)
 	/* Not needed to drive safely, so a failure here doesn't stop the node */
 	if (buzzer_init() != 0) {
 		printk("buzzer init failed\n");
+	}
+	if (sense_start(sense_inputs, ARRAY_SIZE(sense_inputs)) != 0) {
+		printk("sense init failed\n");
 	}
 
 	return 0;
